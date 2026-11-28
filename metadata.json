@@ -1,0 +1,6 @@
+{
+  "name": "Kesh Design",
+  "description": "Kesh Design is a premium women's fashion brand in Ibadan, Nigeria specializing in bespoke fashion design, custom dresses, bridal wear, traditional attire, corporate wear, fabric sales, and nationwide delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
