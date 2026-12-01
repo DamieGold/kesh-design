@@ -47,9 +47,12 @@ export const GalleryPage: React.FC = () => {
     isLookSaved,
     startOrderWithPrefill,
     navigate,
+    activeGalleryCategory,
+    setActiveGalleryCategory,
   } = useStore();
 
-  const [selectedCategory, setSelectedCategory] = useState<GalleryCategory>('All');
+  const selectedCategory = activeGalleryCategory;
+  const setSelectedCategory = setActiveGalleryCategory;
   const [viewMode, setViewMode] = useState<'all' | 'saved'>('all');
   const [lightboxItemId, setLightboxItemId] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);

@@ -76,12 +76,77 @@ export const OrderPage: React.FC = () => {
     [allPortfolioItems, orderDraft.selectedGalleryIds]
   );
 
-  // Put saved looks first in the gallery quick-picker
+  // Prioritize already-selected, saved, and category-matched looks in the quick-picker
   const galleryPickerItems = useMemo(() => {
-    const saved = allPortfolioItems.filter((item) => savedIds.includes(item.id));
-    const rest = allPortfolioItems.filter((item) => !savedIds.includes(item.id));
-    return [...saved, ...rest].slice(0, 8);
-  }, [allPortfolioItems, savedIds]);
+    const preferredCats = new Set<string>();
+    switch (orderDraft.serviceType) {
+      case 'Corporate Wear':
+        preferredCats.add('Corporate Wear');
+        break;
+      case 'Bridal Wear':
+        preferredCats.add('Bridal Wear');
+        preferredCats.add('Lace');
+        break;
+      case 'Traditional Wear':
+        preferredCats.add('Native Wear');
+        preferredCats.add('Ankara');
+        preferredCats.add('Lace');
+        break;
+      case 'Occasion Wear':
+        preferredCats.add('Occasion Dresses');
+        preferredCats.add('Lace');
+        break;
+      case 'Fabric Purchase':
+        preferredCats.add('Fabric Collections');
+        break;
+      default:
+        break;
+    }
+    switch (orderDraft.preferredStyleCategory) {
+      case 'Corporate Wear':
+        preferredCats.add('Corporate Wear');
+        break;
+      case 'Ankara Style':
+        preferredCats.add('Ankara');
+        break;
+      case 'Lace Style':
+        preferredCats.add('Lace');
+        break;
+      case 'Native Wear':
+        preferredCats.add('Native Wear');
+        break;
+      case 'Bridal Wear':
+        preferredCats.add('Bridal Wear');
+        break;
+      case 'Reception Dress':
+      case 'Birthday Outfit':
+      case 'Church Wear':
+        preferredCats.add('Occasion Dresses');
+        break;
+      case 'Casual Chic':
+        preferredCats.add('Ready-to-Wear');
+        break;
+      default:
+        break;
+    }
+
+    const scoreItem = (id: string, category: string) => {
+      if (orderDraft.selectedGalleryIds.includes(id)) return 3;
+      if (savedIds.includes(id)) return 2;
+      if (preferredCats.has(category)) return 1;
+      return 0;
+    };
+
+    return [...allPortfolioItems]
+      .sort((a, b) => scoreItem(b.id, b.category) - scoreItem(a.id, a.category))
+      .slice(0, 8);
+  }, [
+    allPortfolioItems,
+    savedIds,
+    orderDraft.selectedGalleryIds,
+    orderDraft.serviceType,
+    orderDraft.preferredStyleCategory,
+  ]);
 
   const updateField = <K extends keyof typeof orderDraft>(
     key: K,
@@ -840,7 +905,10 @@ export const OrderPage: React.FC = () => {
                               <Check className="w-3.5 h-3.5" />
                             </span>
                           )}
-                          <div className="p-2 bg-white">
+                          <div className="p-2 bg-white space-y-0.5">
+                            <p className="text-[10px] font-button uppercase tracking-[0.06em] text-[#C8A44D] truncate">
+                              {look.category}
+                            </p>
                             <p className="text-[11px] font-medium text-[#111111] truncate">
                               {look.title}
                             </p>

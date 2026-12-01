@@ -6,7 +6,8 @@ import { SERVICES_DATA } from '../data/keshData';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const ServicesPage: React.FC = () => {
-  const { allPortfolioItems, startOrderWithPrefill, navigate } = useStore();
+  const { allPortfolioItems, driveAssets, startOrderWithPrefill, openGalleryCategory } =
+    useStore();
   const [activeServiceId, setActiveServiceId] = useState<string>(SERVICES_DATA[0].id);
   const [openFaqKey, setOpenFaqKey] = useState<string | null>(null);
 
@@ -22,11 +23,17 @@ export const ServicesPage: React.FC = () => {
     <div className="bg-white text-[#111111]">
       {/* Masthead */}
       <section className="bg-[#FAF7F2] border-b border-[#111111]/8 py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6 kesh-hero-glide">
           <div className="max-w-3xl space-y-4">
-            <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-              Kesh Design Atelier Services
-            </p>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="block h-[1px] w-10 bg-[#C8A44D] shrink-0 kesh-gold-rule"
+              />
+              <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
+                Kesh Design Atelier Services
+              </p>
+            </div>
             <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#111111] leading-tight">
               Bespoke Tailoring, Bridal Couture & Luxury Textile Services
             </h1>
@@ -63,10 +70,17 @@ export const ServicesPage: React.FC = () => {
       <div>
         {SERVICES_DATA.map((service, index) => {
           const isCream = index % 2 === 1;
-          const relatedGallery = allPortfolioItems
-            .filter((item) => service.galleryCategories.includes(item.category))
-            .slice(0, 3);
-          const primaryImage = relatedGallery[0]?.imageUrl ?? service.imageUrl;
+          const driveMatch = driveAssets.find((item) =>
+            service.galleryCategories.includes(item.category)
+          );
+          const primaryImage = driveMatch?.imageUrl ?? service.imageUrl;
+          const matchingLooks = allPortfolioItems.filter((item) =>
+            service.galleryCategories.includes(item.category)
+          );
+          const distinctLooks = matchingLooks.filter((item) => item.imageUrl !== primaryImage);
+          const relatedGallery = (
+            distinctLooks.length >= 3 ? distinctLooks : matchingLooks
+          ).slice(0, 3);
 
           return (
             <section
@@ -80,12 +94,15 @@ export const ServicesPage: React.FC = () => {
                 {/* Top Overview Split */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
                   <div className="lg:col-span-5 space-y-4">
-                    <div className="aspect-[4/3] border border-[#111111]/10 overflow-hidden bg-white">
+                    <div className="relative aspect-square border border-[#111111]/10 overflow-hidden bg-white group">
                       <ResilientImage
                         src={primaryImage}
                         alt={service.title}
+                        eager={index === 0}
                         wrapperClassName="w-full h-full"
-                        className="w-full h-full object-cover object-top"
+                        className={`w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.02] ${
+                          index === 0 ? 'kesh-frame-settle' : ''
+                        }`}
                         fallbackTitle={service.title}
                       />
                     </div>
@@ -95,15 +112,16 @@ export const ServicesPage: React.FC = () => {
                           <button
                             key={look.id}
                             type="button"
-                            onClick={() => navigate('gallery')}
-                            className="aspect-square border border-[#111111]/10 overflow-hidden bg-white cursor-pointer group"
+                            onClick={() => openGalleryCategory(look.category)}
+                            className="relative aspect-square border border-[#111111]/10 overflow-hidden bg-white cursor-pointer group"
                             title={`View ${look.title} in Gallery`}
                           >
                             <ResilientImage
                               src={look.imageUrl}
                               alt={look.title}
+                              eager={index === 0}
                               wrapperClassName="w-full h-full"
-                              className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                              className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                               fallbackTitle={look.title}
                             />
                           </button>

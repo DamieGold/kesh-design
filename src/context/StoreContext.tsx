@@ -2,18 +2,25 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { User } from 'firebase/auth';
 import {
   BRAND_IMAGES,
+  BRAND_INFO,
   CURATED_PORTFOLIO_ITEMS,
   INITIAL_ORDER_STATE,
+  REAL_BRAND_PHOTOS,
 } from '../data/keshData';
 import {
+  buildPortfolioItemsFromDriveFiles,
+  extractDriveFolderId,
   fetchKeshDriveAssets,
   getDriveAccessToken,
+  getDriveFolderMetadata,
   initDriveAuth,
   signInWithGoogleDrive,
   signOutGoogleDrive,
+  type DriveFileRecord,
 } from '../services/googleDrive';
 import type {
   ContactSubmission,
+  GalleryCategory,
   OrderFormState,
   OrderPrefill,
   PageRoute,
@@ -27,6 +34,7 @@ const STORAGE_KEYS = {
   orderReceipts: 'kesh_order_receipts_v1',
   contactMessages: 'kesh_contact_messages_v1',
   newsletterEmails: 'kesh_newsletter_emails_v1',
+  driveFolderConfig: 'kesh_drive_folder_config_v1',
 } as const;
 
 const PAGE_TITLES: Record<PageRoute, string> = {
@@ -76,9 +84,17 @@ interface ToastMessage {
   variant: 'success' | 'info' | 'error';
 }
 
+interface StoredFolderConfig {
+  folderId: string;
+  folderName: string;
+}
+
 interface StoreContextValue {
   route: PageRoute;
   navigate: (nextRoute: PageRoute) => void;
+  activeGalleryCategory: GalleryCategory;
+  setActiveGalleryCategory: (cat: GalleryCategory) => void;
+  openGalleryCategory: (cat: GalleryCategory) => void;
 
   // Portfolio & Google Drive
   allPortfolioItems: PortfolioItem[];
@@ -86,13 +102,25 @@ interface StoreContextValue {
   heroImageUrl: string;
   behindTheScenesImages: string[];
   driveUser: User | null;
+  activeDriveFolderId: string;
+  activeDriveFolderName: string;
+  activeDriveFolderUrl: string;
   isDriveConnected: boolean;
   isConnectingDrive: boolean;
   isLoadingDrive: boolean;
   driveError: string | null;
   lastDriveSync: string | null;
   connectAndSyncDrive: () => Promise<void>;
+  switchDriveAccount: () => Promise<void>;
   refreshDriveAssets: () => Promise<void>;
+  setDriveFolderAndSync: (folderInput: string, folderName?: string) => Promise<void>;
+  applyPickedDriveFiles: (
+    files: DriveFileRecord[],
+    folderId: string,
+    folderName: string,
+    categoryOverrides?: Record<string, Exclude<GalleryCategory, 'All'>>
+  ) => Promise<void>;
+  resetToDefaultDriveFolder: () => Promise<void>;
   disconnectDrive: () => Promise<void>;
 
   // Saved Inspirations
@@ -123,12 +151,20 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [route, setRoute] = useState<PageRoute>(() => parseHashRoute());
+  const [activeGalleryCategory, setActiveGalleryCategory] = useState<GalleryCategory>('All');
   const [driveUser, setDriveUser] = useState<User | null>(null);
   const [driveAssets, setDriveAssets] = useState<PortfolioItem[]>([]);
   const [isConnectingDrive, setIsConnectingDrive] = useState(false);
   const [isLoadingDrive, setIsLoadingDrive] = useState(false);
   const [driveError, setDriveError] = useState<string | null>(null);
   const [lastDriveSync, setLastDriveSync] = useState<string | null>(null);
+
+  const [folderConfig, setFolderConfig] = useState<StoredFolderConfig>(() =>
+    readLocalStorage<StoredFolderConfig>(STORAGE_KEYS.driveFolderConfig, {
+      folderId: BRAND_INFO.driveFolderId,
+      folderName: 'Kesh Design Brand Archive',
+    })
+  );
 
   const blobUrlsRef = useRef<string[]>([]);
 
@@ -196,7 +232,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const openGalleryCategory = useCallback((cat: GalleryCategory) => {
+    setActiveGalleryCategory(cat);
+    setRoute('gallery');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   // Persist local storage slices safely
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.driveFolderConfig, JSON.stringify(folderConfig));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [folderConfig]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEYS.savedLooks, JSON.stringify(savedIds));
@@ -232,7 +282,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [contactSubmissions]);
 
-  // Cleanup created blob URLs on unmount
   const revokePreviousBlobUrls = useCallback(() => {
     blobUrlsRef.current.forEach((url) => {
       if (url.startsWith('blob:')) {
@@ -248,38 +297,58 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [revokePreviousBlobUrls]);
 
+  const commitDriveItems = useCallback(
+    (items: PortfolioItem[], label: string) => {
+      revokePreviousBlobUrls();
+      blobUrlsRef.current = items
+        .map((item) => item.imageUrl)
+        .filter((url) => url.startsWith('blob:'));
+      setDriveAssets(items);
+      setLastDriveSync(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      );
+      if (items.length > 0) {
+        showToast(
+          `Loaded ${items.length} photo${items.length === 1 ? '' : 's'} from "${label}".`
+        );
+      } else {
+        showToast(
+          `Connected to "${label}", but no image files were found inside.`,
+          'info'
+        );
+      }
+    },
+    [revokePreviousBlobUrls, showToast]
+  );
+
   const loadDriveFolderWithToken = useCallback(
-    async (accessToken: string) => {
+    async (accessToken: string, targetFolderId: string, targetFolderName?: string) => {
       setIsLoadingDrive(true);
       setDriveError(null);
       try {
-        const items = await fetchKeshDriveAssets(accessToken);
-        revokePreviousBlobUrls();
-        blobUrlsRef.current = items
-          .map((item) => item.imageUrl)
-          .filter((url) => url.startsWith('blob:'));
-        setDriveAssets(items);
-        setLastDriveSync(
-          new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        );
-        if (items.length > 0) {
-          showToast(`Loaded ${items.length} brand photo${items.length === 1 ? '' : 's'} from Google Drive.`);
-        } else {
-          showToast(
-            'Connected to Google Drive, but no image files were found in the folder.',
-            'info'
-          );
+        let resolvedName = targetFolderName;
+        if (!resolvedName) {
+          try {
+            const meta = await getDriveFolderMetadata(targetFolderId, accessToken);
+            resolvedName = meta.name || 'Google Drive Folder';
+          } catch {
+            resolvedName = 'Google Drive Folder';
+          }
         }
+        const items = await fetchKeshDriveAssets(accessToken, targetFolderId);
+        setFolderConfig({ folderId: targetFolderId, folderName: resolvedName });
+        commitDriveItems(items, resolvedName);
       } catch (err) {
         const msg =
           err instanceof Error ? err.message : 'Unable to load Google Drive brand library.';
         setDriveError(msg);
         showToast(msg, 'error');
+        throw err;
       } finally {
         setIsLoadingDrive(false);
       }
     },
-    [revokePreviousBlobUrls, showToast]
+    [commitDriveItems, showToast]
   );
 
   useEffect(() => {
@@ -298,20 +367,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsConnectingDrive(true);
     setDriveError(null);
     try {
-      const { user, accessToken } = await signInWithGoogleDrive();
+      const { user, accessToken } = await signInWithGoogleDrive(false);
       setDriveUser(user);
-      await loadDriveFolderWithToken(accessToken);
+      await loadDriveFolderWithToken(
+        accessToken,
+        folderConfig.folderId,
+        folderConfig.folderName
+      );
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
           : 'Google Sign-In was canceled or could not complete.';
       setDriveError(msg);
-      showToast('Unable to connect Google Drive. Please try again.', 'error');
     } finally {
       setIsConnectingDrive(false);
     }
-  }, [loadDriveFolderWithToken, showToast]);
+  }, [folderConfig.folderId, folderConfig.folderName, loadDriveFolderWithToken]);
+
+  const switchDriveAccount = useCallback(async () => {
+    setIsConnectingDrive(true);
+    setDriveError(null);
+    try {
+      const { user } = await signInWithGoogleDrive(true);
+      setDriveUser(user);
+      revokePreviousBlobUrls();
+      setDriveAssets([]);
+      setLastDriveSync(null);
+      showToast(
+        `Switched Google Drive account to ${user.email || user.displayName || 'new account'}. Pick a folder to load photos.`,
+        'info'
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Could not switch Google Drive account.';
+      setDriveError(msg);
+      throw err;
+    } finally {
+      setIsConnectingDrive(false);
+    }
+  }, [revokePreviousBlobUrls, showToast]);
 
   const refreshDriveAssets = useCallback(async () => {
     const token = getDriveAccessToken();
@@ -319,8 +414,78 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await connectAndSyncDrive();
       return;
     }
-    await loadDriveFolderWithToken(token);
-  }, [connectAndSyncDrive, loadDriveFolderWithToken]);
+    await loadDriveFolderWithToken(token, folderConfig.folderId, folderConfig.folderName);
+  }, [connectAndSyncDrive, folderConfig.folderId, folderConfig.folderName, loadDriveFolderWithToken]);
+
+  const setDriveFolderAndSync = useCallback(
+    async (folderInput: string, folderName?: string) => {
+      const extracted = extractDriveFolderId(folderInput);
+      if (!extracted) {
+        const msg = 'Invalid Google Drive folder link or ID.';
+        setDriveError(msg);
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+
+      let token = getDriveAccessToken();
+      if (!token) {
+        const authRes = await signInWithGoogleDrive(false);
+        setDriveUser(authRes.user);
+        token = authRes.accessToken;
+      }
+
+      await loadDriveFolderWithToken(token, extracted, folderName);
+    },
+    [loadDriveFolderWithToken, showToast]
+  );
+
+  const applyPickedDriveFiles = useCallback(
+    async (
+      files: DriveFileRecord[],
+      folderId: string,
+      folderName: string,
+      categoryOverrides?: Record<string, Exclude<GalleryCategory, 'All'>>
+    ) => {
+      const token = getDriveAccessToken();
+      if (!token) {
+        throw new Error('Google Drive session expired. Please sign in again.');
+      }
+      setIsLoadingDrive(true);
+      setDriveError(null);
+      try {
+        const resolved = await buildPortfolioItemsFromDriveFiles(
+          files,
+          token,
+          categoryOverrides
+        );
+        setFolderConfig({ folderId, folderName });
+        commitDriveItems(resolved, folderName);
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'Unable to load selected pictures.';
+        setDriveError(msg);
+        showToast(msg, 'error');
+        throw err;
+      } finally {
+        setIsLoadingDrive(false);
+      }
+    },
+    [commitDriveItems, showToast]
+  );
+
+  const resetToDefaultDriveFolder = useCallback(async () => {
+    const token = getDriveAccessToken();
+    const defaultCfg = {
+      folderId: BRAND_INFO.driveFolderId,
+      folderName: 'Kesh Design Brand Archive',
+    };
+    setFolderConfig(defaultCfg);
+    if (token) {
+      await loadDriveFolderWithToken(token, defaultCfg.folderId, defaultCfg.folderName);
+    } else {
+      showToast('Reset to default Kesh Design Google Drive folder.', 'info');
+    }
+  }, [loadDriveFolderWithToken, showToast]);
 
   const disconnectDrive = useCallback(async () => {
     await signOutGoogleDrive();
@@ -333,12 +498,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [revokePreviousBlobUrls, showToast]);
 
   const allPortfolioItems = useMemo(() => {
-    // Prioritize authentic Google Drive folder images first when connected
     return [...driveAssets, ...CURATED_PORTFOLIO_ITEMS];
   }, [driveAssets]);
 
   const heroImageUrl = useMemo(() => {
-    const driveHero = driveAssets.find((item) => item.isHeroCandidate);
+    const driveHero = driveAssets.find((item) => item.isHeroCandidate) ?? driveAssets[0];
     return driveHero?.imageUrl ?? BRAND_IMAGES.heroCouture;
   }, [driveAssets]);
 
@@ -354,9 +518,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return [
       ...driveBts,
       ...extras,
-      BRAND_IMAGES.atelierStudio,
-      BRAND_IMAGES.fabricCollection,
-      BRAND_IMAGES.bridalLace,
+      REAL_BRAND_PHOTOS.ceoAtelierMachine,
+      REAL_BRAND_PHOTOS.asoOkeGlamEditorial,
+      REAL_BRAND_PHOTOS.goldDamaskFront,
     ].slice(0, 3);
   }, [driveAssets]);
 
@@ -450,21 +614,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, []);
 
+  const activeDriveFolderUrl = `https://drive.google.com/drive/folders/${folderConfig.folderId}`;
+
   const value: StoreContextValue = {
     route,
     navigate,
+    activeGalleryCategory,
+    setActiveGalleryCategory,
+    openGalleryCategory,
     allPortfolioItems,
     driveAssets,
     heroImageUrl,
     behindTheScenesImages,
     driveUser,
+    activeDriveFolderId: folderConfig.folderId,
+    activeDriveFolderName: folderConfig.folderName,
+    activeDriveFolderUrl,
     isDriveConnected: Boolean(driveUser && getDriveAccessToken()),
     isConnectingDrive,
     isLoadingDrive,
     driveError,
     lastDriveSync,
     connectAndSyncDrive,
+    switchDriveAccount,
     refreshDriveAssets,
+    setDriveFolderAndSync,
+    applyPickedDriveFiles,
+    resetToDefaultDriveFolder,
     disconnectDrive,
     savedIds,
     toggleSavedLook,

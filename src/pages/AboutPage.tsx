@@ -34,10 +34,11 @@ export const AboutPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <div className="aspect-[3/4] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
+              <div className="relative aspect-[3/4] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
                 <ResilientImage
-                  src={BRAND_IMAGES.heroCouture}
-                  alt="Kesh Design signature bespoke couture representing founder Keshinro Funbi Adunni's creative vision"
+                  src={BRAND_IMAGES.founderPortrait}
+                  alt="Keshinro Funbi Adunni, Founder and Creative Director of Kesh Design, in her Ibadan tailoring atelier"
+                  eager
                   wrapperClassName="w-full h-full"
                   className="w-full h-full object-cover object-top"
                   fallbackTitle={BRAND_INFO.founder}
@@ -185,21 +186,21 @@ export const AboutPage: React.FC = () => {
                 key={`${imgUrl}-${idx}`}
                 className="bg-white border border-[#111111]/10 overflow-hidden"
               >
-                <div className="aspect-[4/3] overflow-hidden">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#FAF7F2]">
                   <ResilientImage
                     src={imgUrl}
                     alt={`Kesh Design behind the brand studio craft ${idx + 1}`}
                     wrapperClassName="w-full h-full"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                     fallbackTitle="Kesh Design Studio"
                   />
                 </div>
                 <div className="p-4 text-xs text-[#111111]/65 font-button tracking-[0.04em]">
                   {idx === 0
-                    ? '01. Pattern Drafting & Silk Draping'
+                    ? '01. Founder Funbi Keshinro Inside The Ibadan Studio'
                     : idx === 1
-                      ? '02. Curated Nigerian & French Textile Selection'
-                      : '03. Hand-Finished Bridal & Occasion Couture'}
+                      ? '02. Handwoven Aso-Oke & White Satin Studio Lookbook'
+                      : '03. Signature Gold Damask & Lace Traditional Couture'}
                 </div>
               </div>
             ))}

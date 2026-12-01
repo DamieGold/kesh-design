@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import {
   ArrowRight,
   Briefcase,
@@ -41,7 +40,8 @@ const SERVICE_ICONS: Record<ServiceItem['iconName'], React.ReactNode> = {
 };
 
 export const HomePage: React.FC = () => {
-  const { navigate, heroImageUrl, driveAssets, startOrderWithPrefill } = useStore();
+  const { navigate, openGalleryCategory, heroImageUrl, driveAssets, startOrderWithPrefill } =
+    useStore();
 
   const resolveCollectionImage = (category: string, fallback: string) => {
     const match = driveAssets.find((item) => item.category === category);
@@ -55,15 +55,16 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             {/* Editorial Copy Column */}
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 flex flex-col justify-center space-y-6"
-            >
-              <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-                Ibadan Atelier · Est. 2018 · Bespoke Women’s Fashion
-              </p>
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-6 kesh-hero-glide">
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="block h-[1px] w-10 bg-[#C8A44D] shrink-0 kesh-gold-rule"
+                />
+                <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
+                  Ibadan Atelier · Est. 2018 · Bespoke Women’s Fashion
+                </p>
+              </div>
 
               <h1 className="font-display text-[clamp(2.35rem,4.2vw,3.85rem)] leading-[1.08] font-medium tracking-tight text-[#111111]">
                 Tailored Elegance for Every Woman
@@ -108,22 +109,17 @@ export const HomePage: React.FC = () => {
                   <span>View Gallery</span>
                 </button>
               </div>
-            </motion.div>
+            </div>
 
             {/* Luxury Editorial Portrait Frame */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 flex"
-            >
-              <div className="relative w-full min-h-[420px] sm:min-h-[520px] lg:min-h-[580px] border border-[#111111]/10 bg-[#FAF7F2] overflow-hidden">
+            <div className="lg:col-span-6 flex">
+              <div className="group relative w-full min-h-[420px] sm:min-h-[520px] lg:min-h-[580px] border border-[#111111]/10 bg-[#FAF7F2] overflow-hidden">
                 <ResilientImage
                   src={heroImageUrl}
                   alt="Kesh Design bespoke ivory and gold couture gown editorial showcase"
                   eager
                   wrapperClassName="w-full h-full"
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-cover object-top kesh-frame-settle transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                   fallbackTitle="Kesh Design Couture"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111111]/75 via-[#111111]/25 to-transparent p-6 sm:p-8">
@@ -135,7 +131,7 @@ export const HomePage: React.FC = () => {
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -162,13 +158,13 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-5">
-              <div className="aspect-[4/3] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
+              <div className="relative aspect-[4/5] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
                 <ResilientImage
-                  src={BRAND_IMAGES.atelierStudio}
-                  alt="Inside the Kesh Design tailoring studio in Ibadan, Nigeria"
+                  src={BRAND_IMAGES.founderPortrait}
+                  alt="Keshinro Funbi Adunni, Founder of Kesh Design, inside the Ibadan tailoring atelier"
                   wrapperClassName="w-full h-full"
-                  className="w-full h-full object-cover"
-                  fallbackTitle="Kesh Design Atelier"
+                  className="w-full h-full object-cover object-top"
+                  fallbackTitle={BRAND_INFO.founder}
                 />
               </div>
             </div>
@@ -355,16 +351,18 @@ export const HomePage: React.FC = () => {
                 <button
                   key={col.id}
                   type="button"
-                  onClick={() => navigate('gallery')}
+                  onClick={() => openGalleryCategory(col.galleryCategory)}
                   className={`group relative overflow-hidden bg-white border border-[#111111]/10 text-left cursor-pointer ${
-                    isWide ? 'sm:col-span-2 aspect-[16/10] sm:aspect-auto sm:min-h-[380px]' : 'aspect-[3/4]'
+                    isWide ? 'sm:col-span-2 aspect-[4/3] sm:aspect-auto sm:min-h-[420px]' : 'aspect-[3/4]'
                   }`}
                 >
                   <ResilientImage
                     src={imgUrl}
                     alt={col.title}
                     wrapperClassName="w-full h-full"
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]"
+                    className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
+                      isWide ? 'object-[center_18%]' : 'object-top'
+                    }`}
                     fallbackTitle={col.title}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/80 via-[#111111]/20 to-transparent flex flex-col justify-end p-6">

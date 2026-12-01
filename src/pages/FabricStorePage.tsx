@@ -95,12 +95,13 @@ export const FabricStorePage: React.FC = () => {
                   key={fabric.id}
                   className="bg-white border border-[#111111]/10 flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-[#FAF7F2]">
+                  <div className="relative aspect-square overflow-hidden bg-[#FAF7F2]">
                     <ResilientImage
                       src={imageUrl}
                       alt={`${fabric.name} — ${fabric.category} fabric at Kesh Design`}
+                      eager={index < 3}
                       wrapperClassName="w-full h-full"
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                      className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
                       fallbackTitle={fabric.name}
                     />
                   </div>

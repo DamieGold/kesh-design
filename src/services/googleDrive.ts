@@ -15,8 +15,14 @@ export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const provider = new GoogleAuthProvider();
-DRIVE_SCOPES.forEach((scope) => provider.addScope(scope));
+function createGoogleProvider(forceAccountSelection = false): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  DRIVE_SCOPES.forEach((scope) => provider.addScope(scope));
+  if (forceAccountSelection) {
+    provider.setCustomParameters({ prompt: 'select_account' });
+  }
+  return provider;
+}
 
 let isSigningIn = false;
 // Strictly in-memory token cache (never stored in localStorage or sessionStorage)
@@ -33,19 +39,21 @@ export const initDriveAuth = (
       cachedAccessToken = null;
       onAuthSignedOut?.();
     } else if (!isSigningIn) {
-      // User session restored without an in-memory OAuth access token; prompt sign-in when needed
       cachedAccessToken = null;
       onAuthSignedOut?.();
     }
   });
 };
 
-export const signInWithGoogleDrive = async (): Promise<{
+export const signInWithGoogleDrive = async (
+  forceAccountSelection = false
+): Promise<{
   user: User;
   accessToken: string;
 }> => {
   try {
     isSigningIn = true;
+    const provider = createGoogleProvider(forceAccountSelection);
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
@@ -65,7 +73,37 @@ export const signOutGoogleDrive = async (): Promise<void> => {
   cachedAccessToken = null;
 };
 
-interface DriveFileRecord {
+/**
+ * Extracts a Google Drive folder ID from a full Drive URL or a raw folder ID string.
+ */
+export function extractDriveFolderId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  // Match /folders/<id>
+  const foldersMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  if (foldersMatch?.[1]) return foldersMatch[1];
+
+  // Match ?id=<id> or &id=<id>
+  const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  if (idParamMatch?.[1]) return idParamMatch[1];
+
+  // Raw folder ID (letters, numbers, dashes, underscores, typically 15-60 chars)
+  if (/^[a-zA-Z0-9_-]{10,80}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return null;
+}
+
+export interface DriveFolderItem {
+  id: string;
+  name: string;
+  webViewLink?: string;
+  modifiedTime?: string;
+}
+
+export interface DriveFileRecord {
   id: string;
   name: string;
   mimeType: string;
@@ -78,7 +116,7 @@ interface DriveFileRecord {
   parentFolderName?: string;
 }
 
-function classifyDriveAsset(
+export function classifyDriveAsset(
   fileName: string,
   folderName = ''
 ): {
@@ -91,7 +129,12 @@ function classifyDriveAsset(
   if (haystack.includes('bridal') || haystack.includes('bride') || haystack.includes('wedding')) {
     return { category: 'Bridal Wear', isBehindTheScenes: false, isHeroCandidate: true };
   }
-  if (haystack.includes('corporate') || haystack.includes('office') || haystack.includes('suit') || haystack.includes('blazer')) {
+  if (
+    haystack.includes('corporate') ||
+    haystack.includes('office') ||
+    haystack.includes('suit') ||
+    haystack.includes('blazer')
+  ) {
     return { category: 'Corporate Wear', isBehindTheScenes: false, isHeroCandidate: true };
   }
   if (haystack.includes('ankara') || haystack.includes('wax') || haystack.includes('print')) {
@@ -156,11 +199,73 @@ function formatReadableTitle(fileName: string, fallbackCategory: string, index: 
   }
   return cleaned
     .split(' ')
-    .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1) : ''))
+    .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1).toLowerCase() : ''))
     .join(' ');
 }
 
-async function listFolderChildren(
+function escapeDriveQueryValue(val: string): string {
+  return val.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+export async function getDriveFolderMetadata(
+  folderId: string,
+  accessToken: string
+): Promise<DriveFolderItem> {
+  const fields = encodeURIComponent('id,name,webViewLink,modifiedTime');
+  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=${fields}&supportsAllDrives=true`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error('Folder not found. Check the link or verify your Google account has access.');
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('Access denied for this Google Drive folder. Try switching Google accounts.');
+    }
+    throw new Error(`Could not inspect Google Drive folder (${res.status}).`);
+  }
+  return (await res.json()) as DriveFolderItem;
+}
+
+export async function listDriveFolders(
+  accessToken: string,
+  options: {
+    scope: 'my-drive' | 'shared';
+    search?: string;
+  }
+): Promise<DriveFolderItem[]> {
+  const clauses = ["mimeType = 'application/vnd.google-apps.folder'", 'trashed = false'];
+  if (options.scope === 'shared') {
+    clauses.push('sharedWithMe = true');
+  } else if (!options.search?.trim()) {
+    clauses.push("'root' in parents");
+  }
+  if (options.search?.trim()) {
+    clauses.push(`name contains '${escapeDriveQueryValue(options.search.trim())}'`);
+  }
+
+  const query = encodeURIComponent(clauses.join(' and '));
+  const fields = encodeURIComponent('files(id,name,webViewLink,modifiedTime)');
+  const orderBy = encodeURIComponent('modifiedTime desc');
+  const url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=${orderBy}&pageSize=50&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('Google Drive session expired. Please sign in again.');
+    }
+    throw new Error(`Unable to list Google Drive folders (${res.status}).`);
+  }
+
+  const data = (await res.json()) as { files?: DriveFolderItem[] };
+  return data.files ?? [];
+}
+
+export async function listFolderChildren(
   folderId: string,
   accessToken: string
 ): Promise<DriveFileRecord[]> {
@@ -168,7 +273,7 @@ async function listFolderChildren(
   const fields = encodeURIComponent(
     'files(id,name,mimeType,thumbnailLink,webViewLink,imageMediaMetadata)'
   );
-  const url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=60&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=80&supportsAllDrives=true&includeItemsFromAllDrives=true`;
 
   const res = await fetch(url, {
     headers: {
@@ -179,8 +284,11 @@ async function listFolderChildren(
   if (!res.ok) {
     if (res.status === 401 || res.status === 403) {
       throw new Error(
-        'Access to the Kesh Design Google Drive folder was denied. Ensure your Google account has view access to the shared folder.'
+        'Access to this Google Drive folder was denied. Ensure your selected Google account has view access.'
       );
+    }
+    if (res.status === 404) {
+      throw new Error('This Google Drive folder could not be found.');
     }
     throw new Error(`Google Drive request failed (${res.status}).`);
   }
@@ -189,11 +297,36 @@ async function listFolderChildren(
   return data.files ?? [];
 }
 
-async function fetchDriveImageBlobUrl(
+export async function listDriveFolderContentsForPicker(
+  folderId: string,
+  accessToken: string
+): Promise<{
+  folders: DriveFolderItem[];
+  images: DriveFileRecord[];
+}> {
+  const children = await listFolderChildren(folderId, accessToken);
+  const folders: DriveFolderItem[] = [];
+  const images: DriveFileRecord[] = [];
+
+  for (const child of children) {
+    if (child.mimeType === 'application/vnd.google-apps.folder') {
+      folders.push({
+        id: child.id,
+        name: child.name,
+        webViewLink: child.webViewLink,
+      });
+    } else if (child.mimeType.startsWith('image/')) {
+      images.push(child);
+    }
+  }
+
+  return { folders, images };
+}
+
+export async function fetchDriveImageBlobUrl(
   file: DriveFileRecord,
   accessToken: string
 ): Promise<string> {
-  // Fetch authenticated media bytes so private/shared Drive images always load cleanly inside <img>
   try {
     const mediaRes = await fetch(
       `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`,
@@ -210,13 +343,55 @@ async function fetchDriveImageBlobUrl(
       }
     }
   } catch {
-    // Fall back to high-res thumbnail link if blob stream fails
+    // Fall back to high-res thumbnail link
   }
 
   if (file.thumbnailLink) {
     return file.thumbnailLink.replace(/=s\d+$/, '=s1200');
   }
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(file.id)}&sz=w1200`;
+}
+
+export async function buildPortfolioItemsFromDriveFiles(
+  files: DriveFileRecord[],
+  accessToken: string,
+  categoryOverrides?: Record<string, Exclude<GalleryCategory, 'All'>>
+): Promise<PortfolioItem[]> {
+  const capped = files.slice(0, 36);
+  return Promise.all(
+    capped.map(async (file, index): Promise<PortfolioItem> => {
+      const classified = classifyDriveAsset(file.name, file.parentFolderName);
+      const category = categoryOverrides?.[file.id] ?? classified.category;
+      const imageUrl = await fetchDriveImageBlobUrl(file, accessToken);
+
+      const width = file.imageMediaMetadata?.width ?? 3;
+      const height = file.imageMediaMetadata?.height ?? 4;
+      const aspect: PortfolioItem['aspect'] =
+        width > height * 1.1 ? 'landscape' : height > width * 1.3 ? 'tall' : 'portrait';
+
+      return {
+        id: `drive-${file.id}`,
+        title: formatReadableTitle(file.name, category, index),
+        category,
+        subCategory: file.parentFolderName || 'Google Drive Selection',
+        imageUrl,
+        aspect,
+        description: `Authentic Kesh Design portfolio piece sourced from Google Drive${
+          file.parentFolderName ? ` (${file.parentFolderName})` : ''
+        }.`,
+        craftsmanshipNote: 'Bespoke Nigerian tailoring crafted at Kesh Design Atelier, Ibadan.',
+        fabricUsed:
+          category === 'Fabric Collections'
+            ? 'Curated Kesh Design Textile Archive'
+            : 'Custom-selected Luxury Fabric',
+        source: 'drive',
+        driveFileId: file.id,
+        driveWebViewLink: file.webViewLink,
+        isHeroCandidate: classified.isHeroCandidate,
+        isBehindTheScenes: classified.isBehindTheScenes,
+      };
+    })
+  );
 }
 
 export async function fetchKeshDriveAssets(
@@ -236,7 +411,7 @@ export async function fetchKeshDriveAssets(
     }
   }
 
-  // Inspect up to 8 subfolders (e.g., Bridal, Ankara, Fabrics, Corporate, Behind The Scenes)
+  // Inspect up to 8 subfolders
   if (subFolders.length > 0) {
     const subResults = await Promise.allSettled(
       subFolders.slice(0, 8).map(async (folder) => {
@@ -254,45 +429,5 @@ export async function fetchKeshDriveAssets(
     }
   }
 
-  // Cap at 36 images to keep client memory crisp and fast
-  const selectedImages = imageRecords.slice(0, 36);
-
-  const resolvedItems = await Promise.all(
-    selectedImages.map(async (file, index): Promise<PortfolioItem> => {
-      const { category, isBehindTheScenes, isHeroCandidate } = classifyDriveAsset(
-        file.name,
-        file.parentFolderName
-      );
-      const imageUrl = await fetchDriveImageBlobUrl(file, accessToken);
-
-      const width = file.imageMediaMetadata?.width ?? 3;
-      const height = file.imageMediaMetadata?.height ?? 4;
-      const aspect: PortfolioItem['aspect'] =
-        width > height * 1.1 ? 'landscape' : height > width * 1.3 ? 'tall' : 'portrait';
-
-      return {
-        id: `drive-${file.id}`,
-        title: formatReadableTitle(file.name, category, index),
-        category,
-        subCategory: file.parentFolderName || 'Kesh Design Archive',
-        imageUrl,
-        aspect,
-        description: `Authentic Kesh Design portfolio piece sourced directly from the studio archive${
-          file.parentFolderName ? ` (${file.parentFolderName})` : ''
-        }.`,
-        craftsmanshipNote: 'Bespoke Nigerian tailoring crafted at Kesh Design Atelier, Ibadan.',
-        fabricUsed:
-          category === 'Fabric Collections'
-            ? 'Curated Kesh Design Textile Archive'
-            : 'Custom-selected Luxury Fabric',
-        source: 'drive',
-        driveFileId: file.id,
-        driveWebViewLink: file.webViewLink,
-        isHeroCandidate,
-        isBehindTheScenes,
-      };
-    })
-  );
-
-  return resolvedItems;
+  return buildPortfolioItemsFromDriveFiles(imageRecords, accessToken);
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 
 interface ResilientImageProps {
@@ -14,17 +14,32 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
   src,
   alt,
   className = 'w-full h-full object-cover',
-  wrapperClassName = 'relative overflow-hidden bg-[#FAF7F2]',
+  wrapperClassName = '',
   eager = false,
   fallbackTitle,
 }) => {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [hasError, setHasError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(eager);
+
+  useEffect(() => {
+    setHasError(false);
+    if (eager) {
+      setLoaded(true);
+      return;
+    }
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src, eager]);
 
   if (hasError || !src) {
     return (
       <div
-        className={`${wrapperClassName} flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#FAF7F2] via-[#F3ECE0] to-[#EAE0CE] border border-[#111111]/8`}
+        className={`relative overflow-hidden ${wrapperClassName} flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#FAF7F2] via-[#F3ECE0] to-[#EAE0CE] border border-[#111111]/8`}
         role="img"
         aria-label={alt}
       >
@@ -40,23 +55,22 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
   }
 
   return (
-    <div className={wrapperClassName}>
-      {!loaded && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[#FAF7F2] animate-pulse"
-        />
-      )}
+    <div className={`relative overflow-hidden bg-[#FAF7F2] ${wrapperClassName}`}>
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
+        decoding={eager ? 'sync' : 'async'}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setHasError(true)}
-        className={`${className} transition-opacity duration-300 ${
-          loaded ? 'opacity-100' : 'opacity-0'
+        className={`${className} ${
+          eager
+            ? 'opacity-100'
+            : `transition-opacity duration-300 ease-out ${
+                loaded ? 'opacity-100' : 'opacity-0'
+              }`
         }`}
       />
     </div>

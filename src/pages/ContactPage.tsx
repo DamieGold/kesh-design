@@ -15,7 +15,7 @@ import { BRAND_IMAGES, BRAND_INFO } from '../data/keshData';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const ContactPage: React.FC = () => {
-  const { saveContactSubmission, behindTheScenesImages } = useStore();
+  const { saveContactSubmission } = useStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -364,12 +364,12 @@ export const ContactPage: React.FC = () => {
 
             <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
               <div className="border border-[#111111]/10 bg-white overflow-hidden">
-                <div className="aspect-[16/9] overflow-hidden">
+                <div className="relative aspect-[16/9] overflow-hidden bg-[#FAF7F2]">
                   <ResilientImage
-                    src={behindTheScenesImages[0] ?? BRAND_IMAGES.atelierStudio}
-                    alt="Kesh Design Ibadan tailoring studio workspace"
+                    src={BRAND_IMAGES.atelierStudio}
+                    alt="Kesh Design Ibadan tailoring studio workspace and draping suite"
                     wrapperClassName="w-full h-full"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                     fallbackTitle="Ibadan Atelier"
                   />
                 </div>
@@ -379,12 +379,12 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="border border-[#111111]/10 bg-white overflow-hidden">
-                <div className="aspect-[16/9] overflow-hidden">
+                <div className="relative aspect-[16/9] overflow-hidden bg-[#FAF7F2]">
                   <ResilientImage
-                    src={behindTheScenesImages[1] ?? BRAND_IMAGES.fabricCollection}
-                    alt="Curated fabrics inside Kesh Design Ibadan studio"
+                    src={BRAND_IMAGES.fabricCollection}
+                    alt="Curated luxury fabrics inside Kesh Design Ibadan studio"
                     wrapperClassName="w-full h-full"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                     fallbackTitle="Fabric Vault"
                   />
                 </div>
