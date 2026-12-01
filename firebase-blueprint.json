@@ -1,0 +1,416 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global storefront content, hero copy, editable CTA buttons, branding details, contact info, hours, and social links.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": { "type": "string", "maxLength": 120 },
+        "heroTitle": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 600 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "heroCaptionTitle": { "type": "string", "maxLength": 120 },
+        "heroCaptionSubtitle": { "type": "string", "maxLength": 160 },
+        "heroPrimaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "heroPrimaryCtaTarget": { "type": "string", "maxLength": 250 },
+        "heroSecondaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "heroSecondaryCtaTarget": { "type": "string", "maxLength": 250 },
+        "heroTertiaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "heroTertiaryCtaTarget": { "type": "string", "maxLength": 250 },
+        "headerCtaLabel": { "type": "string", "maxLength": 40 },
+        "headerCtaTarget": { "type": "string", "maxLength": 250 },
+        "aboutPreviewEyebrow": { "type": "string", "maxLength": 80 },
+        "aboutPreviewHeading": { "type": "string", "maxLength": 140 },
+        "aboutPreviewQuote": { "type": "string", "maxLength": 350 },
+        "aboutPreviewBody": { "type": "string", "maxLength": 800 },
+        "aboutPreviewCtaLabel": { "type": "string", "maxLength": 60 },
+        "aboutPreviewImageUrl": { "type": "string", "maxLength": 500 },
+        "finalCtaEyebrow": { "type": "string", "maxLength": 80 },
+        "finalCtaHeading": { "type": "string", "maxLength": 160 },
+        "finalCtaBody": { "type": "string", "maxLength": 400 },
+        "finalPrimaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "finalSecondaryCtaLabel": { "type": "string", "maxLength": 60 },
+        "brandName": { "type": "string", "maxLength": 80 },
+        "brandTagline": { "type": "string", "maxLength": 140 },
+        "founderName": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "whatsappNumberRaw": { "type": "string", "maxLength": 25, "pattern": "^[0-9]{7,20}$" },
+        "whatsappDisplay": { "type": "string", "maxLength": 30 },
+        "phones": { "type": "array", "description": "Up to 4 studio phone numbers" },
+        "hours": { "type": "array", "description": "Up to 7 business hours rows" },
+        "socials": { "type": "array", "description": "Up to 8 social channel links" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroTitle",
+        "heroSubtitle",
+        "heroImageUrl",
+        "heroCaptionTitle",
+        "heroCaptionSubtitle",
+        "heroPrimaryCtaLabel",
+        "heroPrimaryCtaTarget",
+        "heroSecondaryCtaLabel",
+        "heroSecondaryCtaTarget",
+        "heroTertiaryCtaLabel",
+        "heroTertiaryCtaTarget",
+        "headerCtaLabel",
+        "headerCtaTarget",
+        "aboutPreviewEyebrow",
+        "aboutPreviewHeading",
+        "aboutPreviewQuote",
+        "aboutPreviewBody",
+        "aboutPreviewCtaLabel",
+        "aboutPreviewImageUrl",
+        "finalCtaEyebrow",
+        "finalCtaHeading",
+        "finalCtaBody",
+        "finalPrimaryCtaLabel",
+        "finalSecondaryCtaLabel",
+        "brandName",
+        "brandTagline",
+        "founderName",
+        "location",
+        "email",
+        "whatsappNumberRaw",
+        "whatsappDisplay",
+        "phones",
+        "hours",
+        "socials",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ServiceRecord": {
+      "title": "ServiceRecord",
+      "description": "Bespoke tailoring service managed in /backend with optional Naira pricing and Request Quote toggle.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "shortTitle": { "type": "string", "maxLength": 80 },
+        "iconName": {
+          "type": "string",
+          "enum": ["Scissors", "Briefcase", "Crown", "Heart", "Sparkles", "Compass", "Ruler", "Layers"],
+          "maxLength": 30
+        },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "shortDescription": { "type": "string", "maxLength": 400 },
+        "overview": { "type": "string", "maxLength": 1500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "turnaround": { "type": "string", "maxLength": 80 },
+        "benefits": { "type": "array", "description": "Up to 12 benefit bullet points" },
+        "process": { "type": "array", "description": "Up to 8 process steps" },
+        "faqs": { "type": "array", "description": "Up to 10 service FAQs" },
+        "galleryCategories": { "type": "array", "description": "Up to 8 linked gallery categories" },
+        "orderServiceOption": {
+          "type": "string",
+          "enum": [
+            "Custom Dress",
+            "Corporate Wear",
+            "Traditional Wear",
+            "Bridal Wear",
+            "Occasion Wear",
+            "Fabric Purchase",
+            "Alteration Service"
+          ],
+          "maxLength": 60
+        },
+        "priceAmount": { "type": "number" },
+        "priceMode": { "type": "string", "enum": ["fixed", "starting-from", "quote-only"], "maxLength": 20 },
+        "priceUnit": { "type": "string", "maxLength": 60 },
+        "showPrice": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "slug",
+        "title",
+        "shortTitle",
+        "iconName",
+        "tagline",
+        "shortDescription",
+        "overview",
+        "imageUrl",
+        "turnaround",
+        "benefits",
+        "process",
+        "faqs",
+        "galleryCategories",
+        "orderServiceOption",
+        "priceAmount",
+        "priceMode",
+        "priceUnit",
+        "showPrice",
+        "sortOrder",
+        "isActive",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "FabricRecord": {
+      "title": "FabricRecord",
+      "description": "Luxury fabric store item with availability, swatches, photo, and optional Naira pricing.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["Ankara", "Lace", "Satin", "Silk", "Chiffon", "Crepe", "Aso-Oke", "Bridal Fabrics"],
+          "maxLength": 40
+        },
+        "description": { "type": "string", "maxLength": 600 },
+        "idealFor": { "type": "string", "maxLength": 250 },
+        "originNote": { "type": "string", "maxLength": 250 },
+        "availability": {
+          "type": "string",
+          "enum": ["In Stock", "Limited Edition", "Curated to Order"],
+          "maxLength": 30
+        },
+        "priceGuidance": { "type": "string", "maxLength": 160 },
+        "priceAmount": { "type": "number" },
+        "priceMode": { "type": "string", "enum": ["fixed", "starting-from", "quote-only"], "maxLength": 20 },
+        "priceUnit": { "type": "string", "maxLength": 60 },
+        "showPrice": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "swatches": { "type": "array", "description": "Up to 8 hex color swatches" },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "name",
+        "category",
+        "description",
+        "idealFor",
+        "originNote",
+        "availability",
+        "priceGuidance",
+        "priceAmount",
+        "priceMode",
+        "priceUnit",
+        "showPrice",
+        "imageUrl",
+        "swatches",
+        "sortOrder",
+        "isActive",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "GalleryRecord": {
+      "title": "GalleryRecord",
+      "description": "Portfolio lookbook item displayed in the Gallery & Style Inspiration Center.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Corporate Wear",
+            "Native Wear",
+            "Ankara",
+            "Lace",
+            "Bridal Wear",
+            "Occasion Dresses",
+            "Ready-to-Wear",
+            "Fabric Collections"
+          ],
+          "maxLength": 50
+        },
+        "subCategory": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "aspect": { "type": "string", "enum": ["portrait", "landscape", "tall"], "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 600 },
+        "craftsmanshipNote": { "type": "string", "maxLength": 400 },
+        "fabricUsed": { "type": "string", "maxLength": 160 },
+        "isHeroCandidate": { "type": "boolean" },
+        "isBehindTheScenes": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "title",
+        "category",
+        "subCategory",
+        "imageUrl",
+        "aspect",
+        "description",
+        "craftsmanshipNote",
+        "fabricUsed",
+        "isHeroCandidate",
+        "isBehindTheScenes",
+        "sortOrder",
+        "isActive",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "FaqRecord": {
+      "title": "FaqRecord",
+      "description": "Frequently asked question displayed on the storefront FAQs page.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["Ordering & Timing", "Fabrics & Sourcing", "Measurements & Fit", "Delivery & Nationwide"],
+          "maxLength": 50
+        },
+        "question": { "type": "string", "maxLength": 300 },
+        "answer": { "type": "string", "maxLength": 1500 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["category", "question", "answer", "sortOrder", "isActive", "updatedAt", "updatedBy"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Size-bounded compressed photo uploaded directly from the owner device when Firebase Storage is unavailable.",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string", "maxLength": 550000 },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg", "image/png"], "maxLength": 30 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataUrl", "mimeType", "fileName", "width", "height", "uploadedBy", "createdAt"]
+    },
+    "ClientOrder": {
+      "title": "ClientOrder",
+      "description": "Private bespoke client order request submitted from the public Order page and managed in /backend.",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "phoneNumber": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "serviceType": { "type": "string", "maxLength": 60 },
+        "occasionType": { "type": "string", "maxLength": 100 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "budgetRange": { "type": "string", "maxLength": 80 },
+        "preferredDeliveryDate": { "type": "string", "maxLength": 40 },
+        "preferredStyleCategory": { "type": "string", "maxLength": 60 },
+        "deliveryMethod": { "type": "string", "enum": ["studio-pickup", "home-delivery"], "maxLength": 30 },
+        "deliverySummary": { "type": "string", "maxLength": 500 },
+        "fabricSummary": { "type": "string", "maxLength": 500 },
+        "measurementSummary": { "type": "string", "maxLength": 1200 },
+        "styleNotes": { "type": "string", "maxLength": 1500 },
+        "selectedStylesCount": { "type": "number" },
+        "uploadedFilesCount": { "type": "number" },
+        "whatsappText": { "type": "string", "maxLength": 4000 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewing", "in-progress", "ready", "completed"],
+          "maxLength": 20
+        },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceId",
+        "customerName",
+        "phoneNumber",
+        "whatsappNumber",
+        "email",
+        "serviceType",
+        "occasionType",
+        "eventDate",
+        "budgetRange",
+        "preferredDeliveryDate",
+        "preferredStyleCategory",
+        "deliveryMethod",
+        "deliverySummary",
+        "fabricSummary",
+        "measurementSummary",
+        "styleNotes",
+        "selectedStylesCount",
+        "uploadedFilesCount",
+        "whatsappText",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Private client contact message submitted from the Contact page and managed in /backend.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "subject": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "replied", "archived"], "maxLength": 20 },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "subject", "message", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted owner/admin registry record used by Firestore security rules.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Storefront hero copy, editable CTA buttons, brand contact info, business hours, and socials."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceRecord" },
+      "description": "Bespoke tailoring services catalog with optional Naira pricing."
+    },
+    "/fabrics/{fabricId}": {
+      "schema": { "$ref": "#/entities/FabricRecord" },
+      "description": "Luxury Fabric Store catalog with optional Naira pricing."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryRecord" },
+      "description": "Portfolio gallery looks managed from /backend."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqRecord" },
+      "description": "Storefront FAQs managed from /backend."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Optimized device-uploaded photo assets referenced by catalog items."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ClientOrder" },
+      "description": "Private bespoke client orders (public create-only, owner read/update/delete)."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Private client contact inquiries (public create-only, owner read/update/delete)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized owner/admin registry."
+    }
+  }
+}

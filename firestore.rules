@@ -1,0 +1,472 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'goldminedigitalnetworks@gmail.com' ||
+        request.auth.token.email == 'funbikesh@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isSafeCtaTarget(val) {
+      return isBoundedString(val, 1, 250) && (
+        val.matches('^(home|about|services|fabrics|gallery|order|faqs|contact)$') ||
+        val.matches('^https://.*$') ||
+        val.matches('^mailto:.*$') ||
+        val.matches('^tel:.*$')
+      );
+    }
+
+    function isSafeImageRef(val) {
+      return isBoundedString(val, 1, 500) && (
+        val.matches('^/.*$') ||
+        val.matches('^https://.*$') ||
+        val.matches('^firestore-media://[a-zA-Z0-9_\\-]+$')
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // ---------------------------------------------------------
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+        'heroCaptionTitle', 'heroCaptionSubtitle',
+        'heroPrimaryCtaLabel', 'heroPrimaryCtaTarget',
+        'heroSecondaryCtaLabel', 'heroSecondaryCtaTarget',
+        'heroTertiaryCtaLabel', 'heroTertiaryCtaTarget',
+        'headerCtaLabel', 'headerCtaTarget',
+        'aboutPreviewEyebrow', 'aboutPreviewHeading', 'aboutPreviewQuote',
+        'aboutPreviewBody', 'aboutPreviewCtaLabel', 'aboutPreviewImageUrl',
+        'finalCtaEyebrow', 'finalCtaHeading', 'finalCtaBody',
+        'finalPrimaryCtaLabel', 'finalSecondaryCtaLabel',
+        'brandName', 'brandTagline', 'founderName', 'location', 'email',
+        'whatsappNumberRaw', 'whatsappDisplay', 'phones', 'hours', 'socials',
+        'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImageUrl',
+        'heroCaptionTitle', 'heroCaptionSubtitle',
+        'heroPrimaryCtaLabel', 'heroPrimaryCtaTarget',
+        'heroSecondaryCtaLabel', 'heroSecondaryCtaTarget',
+        'heroTertiaryCtaLabel', 'heroTertiaryCtaTarget',
+        'headerCtaLabel', 'headerCtaTarget',
+        'aboutPreviewEyebrow', 'aboutPreviewHeading', 'aboutPreviewQuote',
+        'aboutPreviewBody', 'aboutPreviewCtaLabel', 'aboutPreviewImageUrl',
+        'finalCtaEyebrow', 'finalCtaHeading', 'finalCtaBody',
+        'finalPrimaryCtaLabel', 'finalSecondaryCtaLabel',
+        'brandName', 'brandTagline', 'founderName', 'location', 'email',
+        'whatsappNumberRaw', 'whatsappDisplay', 'phones', 'hours', 'socials',
+        'updatedAt', 'updatedBy'
+      ]) &&
+      isBoundedString(data.heroEyebrow, 1, 120) &&
+      isBoundedString(data.heroTitle, 1, 160) &&
+      isBoundedString(data.heroSubtitle, 1, 600) &&
+      isSafeImageRef(data.heroImageUrl) &&
+      isBoundedString(data.heroCaptionTitle, 0, 120) &&
+      isBoundedString(data.heroCaptionSubtitle, 0, 160) &&
+      isBoundedString(data.heroPrimaryCtaLabel, 1, 60) &&
+      isSafeCtaTarget(data.heroPrimaryCtaTarget) &&
+      isBoundedString(data.heroSecondaryCtaLabel, 1, 60) &&
+      isSafeCtaTarget(data.heroSecondaryCtaTarget) &&
+      isBoundedString(data.heroTertiaryCtaLabel, 1, 60) &&
+      isSafeCtaTarget(data.heroTertiaryCtaTarget) &&
+      isBoundedString(data.headerCtaLabel, 1, 40) &&
+      isSafeCtaTarget(data.headerCtaTarget) &&
+      isBoundedString(data.aboutPreviewEyebrow, 1, 80) &&
+      isBoundedString(data.aboutPreviewHeading, 1, 140) &&
+      isBoundedString(data.aboutPreviewQuote, 0, 350) &&
+      isBoundedString(data.aboutPreviewBody, 1, 800) &&
+      isBoundedString(data.aboutPreviewCtaLabel, 1, 60) &&
+      isSafeImageRef(data.aboutPreviewImageUrl) &&
+      isBoundedString(data.finalCtaEyebrow, 1, 80) &&
+      isBoundedString(data.finalCtaHeading, 1, 160) &&
+      isBoundedString(data.finalCtaBody, 1, 400) &&
+      isBoundedString(data.finalPrimaryCtaLabel, 1, 60) &&
+      isBoundedString(data.finalSecondaryCtaLabel, 1, 60) &&
+      isBoundedString(data.brandName, 1, 80) &&
+      isBoundedString(data.brandTagline, 1, 140) &&
+      isBoundedString(data.founderName, 1, 100) &&
+      isBoundedString(data.location, 1, 200) &&
+      isBoundedString(data.email, 3, 120) &&
+      isBoundedString(data.whatsappNumberRaw, 7, 25) &&
+      data.whatsappNumberRaw.matches('^[0-9]{7,20}$') &&
+      isBoundedString(data.whatsappDisplay, 4, 30) &&
+      data.phones is list && data.phones.size() <= 4 &&
+      (data.phones.size() == 0 || data.phones[0] is string) &&
+      data.hours is list && data.hours.size() <= 7 &&
+      (data.hours.size() == 0 || data.hours[0] is map) &&
+      data.socials is list && data.socials.size() <= 8 &&
+      (data.socials.size() == 0 || data.socials[0] is map) &&
+      data.updatedAt == request.time &&
+      isBoundedString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'shortTitle', 'iconName', 'tagline',
+        'shortDescription', 'overview', 'imageUrl', 'turnaround',
+        'benefits', 'process', 'faqs', 'galleryCategories',
+        'orderServiceOption', 'priceAmount', 'priceMode', 'priceUnit',
+        'showPrice', 'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'slug', 'title', 'shortTitle', 'iconName', 'tagline',
+        'shortDescription', 'overview', 'imageUrl', 'turnaround',
+        'benefits', 'process', 'faqs', 'galleryCategories',
+        'orderServiceOption', 'priceAmount', 'priceMode', 'priceUnit',
+        'showPrice', 'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) &&
+      isBoundedString(data.slug, 1, 80) &&
+      data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+      isBoundedString(data.title, 1, 120) &&
+      isBoundedString(data.shortTitle, 1, 80) &&
+      isBoundedString(data.iconName, 1, 30) &&
+      data.iconName in ['Scissors', 'Briefcase', 'Crown', 'Heart', 'Sparkles', 'Compass', 'Ruler', 'Layers'] &&
+      isBoundedString(data.tagline, 0, 200) &&
+      isBoundedString(data.shortDescription, 1, 400) &&
+      isBoundedString(data.overview, 1, 1500) &&
+      isSafeImageRef(data.imageUrl) &&
+      isBoundedString(data.turnaround, 1, 80) &&
+      data.benefits is list && data.benefits.size() <= 12 &&
+      (data.benefits.size() == 0 || data.benefits[0] is string) &&
+      data.process is list && data.process.size() <= 8 &&
+      (data.process.size() == 0 || data.process[0] is map) &&
+      data.faqs is list && data.faqs.size() <= 10 &&
+      (data.faqs.size() == 0 || data.faqs[0] is map) &&
+      data.galleryCategories is list && data.galleryCategories.size() <= 8 &&
+      (data.galleryCategories.size() == 0 || data.galleryCategories[0] is string) &&
+      isBoundedString(data.orderServiceOption, 1, 60) &&
+      data.orderServiceOption in [
+        'Custom Dress', 'Corporate Wear', 'Traditional Wear',
+        'Bridal Wear', 'Occasion Wear', 'Fabric Purchase', 'Alteration Service'
+      ] &&
+      data.priceAmount is number && data.priceAmount >= 0 && data.priceAmount <= 50000000 &&
+      isBoundedString(data.priceMode, 1, 20) &&
+      data.priceMode in ['fixed', 'starting-from', 'quote-only'] &&
+      isBoundedString(data.priceUnit, 0, 60) &&
+      data.showPrice is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+      data.isActive is bool &&
+      data.updatedAt == request.time &&
+      isBoundedString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidFabric(data) {
+      return data.keys().hasAll([
+        'name', 'category', 'description', 'idealFor', 'originNote',
+        'availability', 'priceGuidance', 'priceAmount', 'priceMode',
+        'priceUnit', 'showPrice', 'imageUrl', 'swatches',
+        'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'name', 'category', 'description', 'idealFor', 'originNote',
+        'availability', 'priceGuidance', 'priceAmount', 'priceMode',
+        'priceUnit', 'showPrice', 'imageUrl', 'swatches',
+        'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) &&
+      isBoundedString(data.name, 1, 120) &&
+      isBoundedString(data.category, 1, 40) &&
+      data.category in ['Ankara', 'Lace', 'Satin', 'Silk', 'Chiffon', 'Crepe', 'Aso-Oke', 'Bridal Fabrics'] &&
+      isBoundedString(data.description, 1, 600) &&
+      isBoundedString(data.idealFor, 0, 250) &&
+      isBoundedString(data.originNote, 0, 250) &&
+      isBoundedString(data.availability, 1, 30) &&
+      data.availability in ['In Stock', 'Limited Edition', 'Curated to Order'] &&
+      isBoundedString(data.priceGuidance, 0, 160) &&
+      data.priceAmount is number && data.priceAmount >= 0 && data.priceAmount <= 50000000 &&
+      isBoundedString(data.priceMode, 1, 20) &&
+      data.priceMode in ['fixed', 'starting-from', 'quote-only'] &&
+      isBoundedString(data.priceUnit, 0, 60) &&
+      data.showPrice is bool &&
+      isSafeImageRef(data.imageUrl) &&
+      data.swatches is list && data.swatches.size() <= 8 &&
+      (data.swatches.size() == 0 || data.swatches[0] is string) &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+      data.isActive is bool &&
+      data.updatedAt == request.time &&
+      isBoundedString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'subCategory', 'imageUrl', 'aspect',
+        'description', 'craftsmanshipNote', 'fabricUsed',
+        'isHeroCandidate', 'isBehindTheScenes', 'sortOrder', 'isActive',
+        'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'subCategory', 'imageUrl', 'aspect',
+        'description', 'craftsmanshipNote', 'fabricUsed',
+        'isHeroCandidate', 'isBehindTheScenes', 'sortOrder', 'isActive',
+        'updatedAt', 'updatedBy'
+      ]) &&
+      isBoundedString(data.title, 1, 140) &&
+      isBoundedString(data.category, 1, 50) &&
+      data.category in [
+        'Corporate Wear', 'Native Wear', 'Ankara', 'Lace',
+        'Bridal Wear', 'Occasion Dresses', 'Ready-to-Wear', 'Fabric Collections'
+      ] &&
+      isBoundedString(data.subCategory, 0, 80) &&
+      isSafeImageRef(data.imageUrl) &&
+      isBoundedString(data.aspect, 1, 20) &&
+      data.aspect in ['portrait', 'landscape', 'tall'] &&
+      isBoundedString(data.description, 0, 600) &&
+      isBoundedString(data.craftsmanshipNote, 0, 400) &&
+      isBoundedString(data.fabricUsed, 0, 160) &&
+      data.isHeroCandidate is bool &&
+      data.isBehindTheScenes is bool &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+      data.isActive is bool &&
+      data.updatedAt == request.time &&
+      isBoundedString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll([
+        'category', 'question', 'answer', 'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'category', 'question', 'answer', 'sortOrder', 'isActive', 'updatedAt', 'updatedBy'
+      ]) &&
+      isBoundedString(data.category, 1, 50) &&
+      data.category in ['Ordering & Timing', 'Fabrics & Sourcing', 'Measurements & Fit', 'Delivery & Nationwide'] &&
+      isBoundedString(data.question, 1, 300) &&
+      isBoundedString(data.answer, 1, 1500) &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+      data.isActive is bool &&
+      data.updatedAt == request.time &&
+      isBoundedString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+        'dataUrl', 'mimeType', 'fileName', 'width', 'height', 'uploadedBy', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'dataUrl', 'mimeType', 'fileName', 'width', 'height', 'uploadedBy', 'createdAt'
+      ]) &&
+      isBoundedString(data.dataUrl, 30, 550000) &&
+      data.dataUrl.matches('^data:image/(webp|jpeg|png);base64,.*$') &&
+      isBoundedString(data.mimeType, 1, 30) &&
+      data.mimeType in ['image/webp', 'image/jpeg', 'image/png'] &&
+      isBoundedString(data.fileName, 1, 160) &&
+      data.width is number && data.width >= 1 && data.width <= 4096 &&
+      data.height is number && data.height >= 1 && data.height <= 4096 &&
+      isBoundedString(data.uploadedBy, 1, 128) &&
+      data.uploadedBy == request.auth.uid &&
+      data.createdAt == request.time;
+    }
+
+    function isValidClientOrder(data) {
+      return data.keys().hasAll([
+        'referenceId', 'customerName', 'phoneNumber', 'whatsappNumber', 'email',
+        'serviceType', 'occasionType', 'eventDate', 'budgetRange',
+        'preferredDeliveryDate', 'preferredStyleCategory', 'deliveryMethod',
+        'deliverySummary', 'fabricSummary', 'measurementSummary', 'styleNotes',
+        'selectedStylesCount', 'uploadedFilesCount', 'whatsappText',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'referenceId', 'customerName', 'phoneNumber', 'whatsappNumber', 'email',
+        'serviceType', 'occasionType', 'eventDate', 'budgetRange',
+        'preferredDeliveryDate', 'preferredStyleCategory', 'deliveryMethod',
+        'deliverySummary', 'fabricSummary', 'measurementSummary', 'styleNotes',
+        'selectedStylesCount', 'uploadedFilesCount', 'whatsappText',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isBoundedString(data.referenceId, 4, 40) &&
+      isBoundedString(data.customerName, 1, 120) &&
+      isBoundedString(data.phoneNumber, 0, 40) &&
+      isBoundedString(data.whatsappNumber, 0, 40) &&
+      isBoundedString(data.email, 0, 120) &&
+      isBoundedString(data.serviceType, 1, 60) &&
+      isBoundedString(data.occasionType, 0, 100) &&
+      isBoundedString(data.eventDate, 0, 40) &&
+      isBoundedString(data.budgetRange, 0, 80) &&
+      isBoundedString(data.preferredDeliveryDate, 0, 40) &&
+      isBoundedString(data.preferredStyleCategory, 0, 60) &&
+      isBoundedString(data.deliveryMethod, 1, 30) &&
+      data.deliveryMethod in ['studio-pickup', 'home-delivery'] &&
+      isBoundedString(data.deliverySummary, 1, 500) &&
+      isBoundedString(data.fabricSummary, 1, 500) &&
+      isBoundedString(data.measurementSummary, 1, 1200) &&
+      isBoundedString(data.styleNotes, 0, 1500) &&
+      data.selectedStylesCount is number && data.selectedStylesCount >= 0 && data.selectedStylesCount <= 50 &&
+      data.uploadedFilesCount is number && data.uploadedFilesCount >= 0 && data.uploadedFilesCount <= 20 &&
+      isBoundedString(data.whatsappText, 1, 4000) &&
+      isBoundedString(data.status, 1, 20) &&
+      data.status in ['new', 'reviewing', 'in-progress', 'ready', 'completed'] &&
+      isBoundedString(data.adminNotes, 0, 2000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+        'name', 'email', 'phone', 'subject', 'message',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'email', 'phone', 'subject', 'message',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isBoundedString(data.name, 1, 120) &&
+      isBoundedString(data.email, 3, 120) &&
+      isBoundedString(data.phone, 0, 40) &&
+      isBoundedString(data.subject, 1, 120) &&
+      isBoundedString(data.message, 1, 2500) &&
+      isBoundedString(data.status, 1, 20) &&
+      data.status in ['new', 'replied', 'archived'] &&
+      isBoundedString(data.adminNotes, 0, 2000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isBoundedString(data.email, 3, 120) &&
+        isBoundedString(data.role, 1, 20) &&
+        data.role in ['owner', 'admin'] &&
+        data.createdAt == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow create, update: if isSignedIn() && isValidId(configId) && configId == 'main' && isValidSiteConfig(incoming()) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(configId) && configId == 'main' && isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(serviceId) && isValidService(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(serviceId) && isValidService(incoming()) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(serviceId) && isAdmin();
+    }
+
+    match /fabrics/{fabricId} {
+      allow get: if isValidId(fabricId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(fabricId) && isValidFabric(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(fabricId) && isValidFabric(incoming()) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(fabricId) && isAdmin();
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(itemId) && isValidGalleryItem(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(itemId) && isValidGalleryItem(incoming()) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    match /faqs/{faqId} {
+      allow get: if isValidId(faqId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(faqId) && isValidFaq(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(faqId) && isValidFaq(incoming()) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(faqId) && isAdmin();
+    }
+
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(assetId) && isValidMediaAsset(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(assetId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && isAdmin();
+      allow list: if isBootstrappedOwner();
+      allow create: if isValidId(orderId) &&
+        isValidClientOrder(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidClientOrder(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(orderId) && isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+      allow list: if isBootstrappedOwner();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isBootstrappedOwner());
+      allow list: if isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(adminId) && isValidAdminUser(incoming()) && isBootstrappedOwner();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminId) && isBootstrappedOwner();
+    }
+  }
+}
