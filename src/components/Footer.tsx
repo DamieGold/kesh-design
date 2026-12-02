@@ -16,7 +16,7 @@ const FOOTER_LINKS: { route: PageRoute; label: string }[] = [
 ];
 
 export const Footer: React.FC = () => {
-  const { navigate, subscribeNewsletter } = useStore();
+  const { navigate, subscribeNewsletter, siteConfig } = useStore();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -37,19 +37,19 @@ export const Footer: React.FC = () => {
           <div className="lg:col-span-4 space-y-5">
             <div>
               <h2 className="font-display text-2xl md:text-3xl font-medium tracking-wide text-white">
-                {BRAND_INFO.name}
+                {siteConfig.brandName}
               </h2>
               <p className="font-editorial italic text-lg text-[#C8A44D] mt-1">
-                {BRAND_INFO.tagline}
+                {siteConfig.brandTagline}
               </p>
             </div>
             <p className="text-sm text-white/75 leading-relaxed max-w-sm">
-              Founded in {BRAND_INFO.foundedYear} by {BRAND_INFO.founder} in Ibadan, Nigeria.
+              Founded in {BRAND_INFO.foundedYear} by {siteConfig.founderName} in Ibadan, Nigeria.
               Crafting bespoke women’s couture, corporate tailoring, bridal gowns, native
               attire, and curated luxury fabrics with nationwide delivery.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              {BRAND_INFO.socials.map((social) => (
+              {siteConfig.socials.map((social) => (
                 <a
                   key={social.name}
                   href={social.url}
@@ -95,21 +95,21 @@ export const Footer: React.FC = () => {
               <ul className="space-y-3 text-sm text-white/80">
                 <li className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-[#C8A44D] shrink-0 mt-0.5" />
-                  <span>{BRAND_INFO.location}</span>
+                  <span>{siteConfig.location}</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Phone className="w-4 h-4 text-[#C8A44D] shrink-0 mt-0.5" />
                   <span className="tabular-nums">
-                    {BRAND_INFO.phones.join(' · ')}
+                    {siteConfig.phones.join(' · ')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Mail className="w-4 h-4 text-[#C8A44D] shrink-0 mt-0.5" />
                   <a
-                    href={`mailto:${BRAND_INFO.email}`}
+                    href={`mailto:${siteConfig.email}`}
                     className="hover:text-[#C8A44D] transition-colors"
                   >
-                    {BRAND_INFO.email}
+                    {siteConfig.email}
                   </a>
                 </li>
               </ul>
@@ -121,7 +121,7 @@ export const Footer: React.FC = () => {
                 Business Hours
               </h4>
               <ul className="space-y-1.5 text-xs text-white/75 tabular-nums">
-                {BRAND_INFO.hours.map((entry) => (
+                {siteConfig.hours.map((entry) => (
                   <li key={entry.days} className="flex justify-between gap-4 max-w-[240px]">
                     <span>{entry.days}</span>
                     <span className="text-white/95">{entry.time}</span>
@@ -178,9 +178,9 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Copyright Rule */}
         <div className="mt-14 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
-          <p>© 2026 Kesh Design. All Rights Reserved.</p>
+          <p>© 2026 {siteConfig.brandName}. All Rights Reserved.</p>
           <p className="font-editorial italic text-sm text-white/70">
-            Crafted with pride in Ibadan, Oyo State, Nigeria · Nationwide Delivery
+            Crafted with pride in {siteConfig.location} · Nationwide Delivery
           </p>
         </div>
       </div>

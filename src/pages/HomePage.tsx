@@ -16,16 +16,14 @@ import {
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
 import {
-  BRAND_IMAGES,
-  BRAND_INFO,
   FEATURED_COLLECTIONS,
   HOW_IT_WORKS_STEPS,
-  SERVICES_DATA,
   TESTIMONIALS,
   TRUST_BAR_ITEMS,
   WHY_CHOOSE_ITEMS,
 } from '../data/keshData';
 import type { ServiceItem } from '../types';
+import { getPriceDisplay } from '../utils/pricing';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 const SERVICE_ICONS: Record<ServiceItem['iconName'], React.ReactNode> = {
@@ -40,12 +38,34 @@ const SERVICE_ICONS: Record<ServiceItem['iconName'], React.ReactNode> = {
 };
 
 export const HomePage: React.FC = () => {
-  const { navigate, openGalleryCategory, heroImageUrl, driveAssets, startOrderWithPrefill } =
-    useStore();
+  const {
+    navigate,
+    navigateTarget,
+    openGalleryCategory,
+    heroImageUrl,
+    driveAssets,
+    startOrderWithPrefill,
+    siteConfig,
+    services,
+  } = useStore();
 
   const resolveCollectionImage = (category: string, fallback: string) => {
     const match = driveAssets.find((item) => item.category === category);
     return match?.imageUrl ?? fallback;
+  };
+
+  const handleDynamicCta = (target: string, fallbackMessage: string) => {
+    const clean = target.trim().toLowerCase();
+    if (!clean || clean === 'whatsapp') {
+      const url = buildWhatsAppUrl(fallbackMessage, siteConfig.whatsappNumberRaw);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.click();
+      return;
+    }
+    navigateTarget(target);
   };
 
   return (
@@ -62,51 +82,74 @@ export const HomePage: React.FC = () => {
                   className="block h-[1px] w-10 bg-[#C8A44D] shrink-0 kesh-gold-rule"
                 />
                 <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-                  Ibadan Atelier · Est. 2018 · Bespoke Women’s Fashion
+                  {siteConfig.heroEyebrow}
                 </p>
               </div>
 
               <h1 className="font-display text-[clamp(2.35rem,4.2vw,3.85rem)] leading-[1.08] font-medium tracking-tight text-[#111111]">
-                Tailored Elegance for Every Woman
+                {siteConfig.heroTitle}
               </h1>
 
               <p className="text-[15px] sm:text-base text-[#111111]/75 leading-[1.7] max-w-xl">
-                At Kesh Design, we create beautifully tailored outfits that celebrate
-                confidence, sophistication, and individuality. From corporate wear and
-                traditional attire to bespoke occasion dresses and premium fabrics, we
-                bring your fashion dreams to life with exceptional craftsmanship and
-                attention to detail.
+                {siteConfig.heroSubtitle}
               </p>
 
               {/* Primary + Refined Secondary Actions */}
               <div className="pt-2 flex flex-wrap items-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => navigate('order')}
+                  onClick={() =>
+                    handleDynamicCta(
+                      siteConfig.heroPrimaryCtaTarget,
+                      `Hello ${siteConfig.brandName}, I would like to book a consultation.`
+                    )
+                  }
                   className="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-[#111111] hover:bg-[#C8A44D] text-white font-button text-xs font-semibold tracking-[0.1em] uppercase transition-colors duration-200 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Book Consultation</span>
+                  <span>{siteConfig.heroPrimaryCtaLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
 
-                <a
-                  href={buildWhatsAppUrl(
-                    'Hello Kesh Design, I would like to book a consultation or place a bespoke order.'
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-[#111111]/25 hover:border-[#C8A44D] text-[#111111] hover:text-[#C8A44D] font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-200 whitespace-nowrap"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#C8A44D]" />
-                  <span>Order on WhatsApp</span>
-                </a>
+                {siteConfig.heroSecondaryCtaTarget.trim().toLowerCase() === 'whatsapp' ||
+                !siteConfig.heroSecondaryCtaTarget.trim() ? (
+                  <a
+                    href={buildWhatsAppUrl(
+                      `Hello ${siteConfig.brandName}, I would like to book a consultation or place a bespoke order.`,
+                      siteConfig.whatsappNumberRaw
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-[#111111]/25 hover:border-[#C8A44D] text-[#111111] hover:text-[#C8A44D] font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-200 whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#C8A44D]" />
+                    <span>{siteConfig.heroSecondaryCtaLabel}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDynamicCta(
+                        siteConfig.heroSecondaryCtaTarget,
+                        `Hello ${siteConfig.brandName}, I would like to book a consultation or place a bespoke order.`
+                      )
+                    }
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-[#111111]/25 hover:border-[#C8A44D] text-[#111111] hover:text-[#C8A44D] font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-200 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{siteConfig.heroSecondaryCtaLabel}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
-                  onClick={() => navigate('gallery')}
+                  onClick={() =>
+                    handleDynamicCta(
+                      siteConfig.heroTertiaryCtaTarget,
+                      `Hello ${siteConfig.brandName}, I would like to explore your lookbook.`
+                    )
+                  }
                   className="inline-flex items-center gap-1.5 px-2 py-2.5 font-button text-xs font-semibold tracking-[0.08em] uppercase text-[#111111]/75 hover:text-[#C8A44D] border-b border-transparent hover:border-[#C8A44D] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>View Gallery</span>
+                  <span>{siteConfig.heroTertiaryCtaLabel}</span>
                 </button>
               </div>
             </div>
@@ -116,18 +159,18 @@ export const HomePage: React.FC = () => {
               <div className="group relative w-full min-h-[420px] sm:min-h-[520px] lg:min-h-[580px] border border-[#111111]/10 bg-[#FAF7F2] overflow-hidden">
                 <ResilientImage
                   src={heroImageUrl}
-                  alt="Kesh Design bespoke ivory and gold couture gown editorial showcase"
+                  alt={`${siteConfig.brandName} bespoke couture editorial showcase`}
                   eager
                   wrapperClassName="w-full h-full"
                   className="w-full h-full object-cover object-top kesh-frame-settle transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-                  fallbackTitle="Kesh Design Couture"
+                  fallbackTitle={`${siteConfig.brandName} Couture`}
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111111]/75 via-[#111111]/25 to-transparent p-6 sm:p-8">
                   <p className="font-editorial italic text-lg sm:text-xl text-white">
-                    Signature Couture & Bespoke Tailoring
+                    {siteConfig.heroCaptionTitle}
                   </p>
                   <p className="text-xs text-white/80 font-button tracking-[0.08em] uppercase mt-1">
-                    Founded by {BRAND_INFO.founder} · Ibadan, Nigeria
+                    {siteConfig.heroCaptionSubtitle}
                   </p>
                 </div>
               </div>
@@ -137,7 +180,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. TRUST BAR (Full-width row below hero split) */}
-      <section aria-label="Kesh Design Trust Guarantees" className="bg-[#FAF7F2] border-b border-[#111111]/8">
+      <section aria-label={`${siteConfig.brandName} Trust Guarantees`} className="bg-[#FAF7F2] border-b border-[#111111]/8">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-3">
             {TRUST_BAR_ITEMS.map((item) => (
@@ -160,32 +203,27 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-5">
               <div className="relative aspect-[4/5] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
                 <ResilientImage
-                  src={BRAND_IMAGES.founderPortrait}
-                  alt="Keshinro Funbi Adunni, Founder of Kesh Design, inside the Ibadan tailoring atelier"
+                  src={siteConfig.aboutPreviewImageUrl}
+                  alt={`${siteConfig.founderName}, Founder of ${siteConfig.brandName}, inside the Ibadan tailoring atelier`}
                   wrapperClassName="w-full h-full"
                   className="w-full h-full object-cover object-top"
-                  fallbackTitle={BRAND_INFO.founder}
+                  fallbackTitle={siteConfig.founderName}
                 />
               </div>
             </div>
 
             <div className="lg:col-span-7 space-y-6">
               <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-                The Atelier Story
+                {siteConfig.aboutPreviewEyebrow}
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#111111] leading-tight">
-                Fashion Designed Around You
+                {siteConfig.aboutPreviewHeading}
               </h2>
               <p className="font-editorial italic text-xl sm:text-2xl text-[#111111]/80 leading-relaxed">
-                “Every woman deserves garments cut with reverence for her form, her story,
-                and the room she is about to command.”
+                {siteConfig.aboutPreviewQuote}
               </p>
               <p className="text-[15px] text-[#111111]/75 leading-[1.75] max-w-2xl">
-                Founded by {BRAND_INFO.founder}, Kesh Design is dedicated to helping women
-                look and feel their absolute best through expertly crafted fashion that
-                reflects elegance, confidence, and individuality. From our Ibadan atelier
-                to doorsteps across Nigeria, every piece is shaped with timeless luxury
-                finishing.
+                {siteConfig.aboutPreviewBody}
               </p>
               <div className="pt-2">
                 <button
@@ -193,7 +231,7 @@ export const HomePage: React.FC = () => {
                   onClick={() => navigate('about')}
                   className="inline-flex items-center gap-2.5 px-6 py-3 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white font-button text-xs font-semibold tracking-[0.1em] uppercase transition-colors cursor-pointer"
                 >
-                  <span>Learn More</span>
+                  <span>{siteConfig.aboutPreviewCtaLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -225,13 +263,15 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {SERVICES_DATA.map((service) => {
+            {services.map((service) => {
               const serviceImage = resolveCollectionImage(
                 service.galleryCategories[0] ?? 'Occasion Dresses',
                 service.imageUrl
               );
+              const priceInfo = getPriceDisplay(service);
               const waLink = buildWhatsAppUrl(
-                `Hello Kesh Design, I would like to inquire about your ${service.title} service.`
+                `Hello ${siteConfig.brandName}, I would like to inquire about your ${service.title} service.`,
+                siteConfig.whatsappNumberRaw
               );
               return (
                 <article
@@ -249,7 +289,7 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div className="p-6 flex flex-col flex-1">
                     <div className="flex items-center gap-2 text-[#C8A44D] mb-2.5">
-                      {SERVICE_ICONS[service.iconName]}
+                      {SERVICE_ICONS[service.iconName] ?? <Scissors className="w-4 h-4" />}
                       <span className="font-button text-[11px] font-medium tracking-[0.1em] uppercase text-[#111111]/55">
                         {service.turnaround}
                       </span>
@@ -260,7 +300,17 @@ export const HomePage: React.FC = () => {
                     <p className="text-xs sm:text-[13px] text-[#111111]/70 leading-relaxed flex-1">
                       {service.shortDescription}
                     </p>
-                    <div className="mt-5 pt-4 border-t border-[#111111]/8 flex items-center justify-between gap-2">
+                    <p
+                      className={`mt-3 text-xs font-button ${
+                        priceInfo.hasVisiblePrice
+                          ? 'font-semibold text-[#111111] tabular-nums'
+                          : 'text-[#9E7E38]'
+                      }`}
+                    >
+                      {priceInfo.label}
+                      {priceInfo.hasVisiblePrice && priceInfo.unit ? ` ${priceInfo.unit}` : ''}
+                    </p>
+                    <div className="mt-4 pt-4 border-t border-[#111111]/8 flex items-center justify-between gap-2">
                       <a
                         href={waLink}
                         target="_blank"
@@ -279,7 +329,7 @@ export const HomePage: React.FC = () => {
                         }
                         className="font-button text-[11px] font-semibold tracking-[0.08em] uppercase text-[#C8A44D] hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        Order →
+                        {priceInfo.hasVisiblePrice ? 'Order →' : 'Request Quote →'}
                       </button>
                     </div>
                   </div>
@@ -392,7 +442,7 @@ export const HomePage: React.FC = () => {
               The Kesh Standard
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#111111]">
-              Why Discerning Women Choose Kesh Design
+              Why Discerning Women Choose {siteConfig.brandName}
             </h2>
           </div>
 
@@ -473,7 +523,7 @@ export const HomePage: React.FC = () => {
             notes across our social channels.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            {BRAND_INFO.socials.map((social) => (
+            {siteConfig.socials.map((social) => (
               <a
                 key={social.name}
                 href={social.url}
@@ -498,14 +548,13 @@ export const HomePage: React.FC = () => {
       <section className="bg-[#111111] text-white py-20 md:py-24">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center space-y-6">
           <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-            Begin Your Commission
+            {siteConfig.finalCtaEyebrow}
           </p>
           <h2 className="font-display text-3xl sm:text-5xl font-medium text-white leading-tight">
-            Ready To Create Your Dream Outfit?
+            {siteConfig.finalCtaHeading}
           </h2>
           <p className="text-sm sm:text-base text-white/75 max-w-2xl mx-auto leading-relaxed">
-            Whether you have a sketch, inspiration photo, or a unique design idea, Kesh
-            Design is ready to bring it to life.
+            {siteConfig.finalCtaBody}
           </p>
           <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
             <button
@@ -513,19 +562,20 @@ export const HomePage: React.FC = () => {
               onClick={() => navigate('order')}
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#C8A44D] hover:bg-[#D4AF37] text-[#111111] font-button text-xs font-semibold tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap"
             >
-              <span>Place an Order</span>
+              <span>{siteConfig.finalPrimaryCtaLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <a
               href={buildWhatsAppUrl(
-                'Hello Kesh Design, I am ready to create my dream outfit and would love to discuss my design.'
+                `Hello ${siteConfig.brandName}, I am ready to create my dream outfit and would love to discuss my design.`,
+                siteConfig.whatsappNumberRaw
               )}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-8 py-4 border border-white/30 hover:border-[#C8A44D] text-white hover:text-[#C8A44D] font-button text-xs font-semibold tracking-[0.1em] uppercase transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Chat on WhatsApp</span>
+              <span>{siteConfig.finalSecondaryCtaLabel}</span>
             </a>
           </div>
         </div>

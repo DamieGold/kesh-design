@@ -1,9 +1,10 @@
 import { BRAND_INFO, MEASUREMENT_GUIDE_FIELDS } from '../data/keshData';
 import type { OrderFormState } from '../types';
 
-export function buildWhatsAppUrl(message: string): string {
+export function buildWhatsAppUrl(message: string, rawNumber?: string): string {
+  const digits = (rawNumber || BRAND_INFO.whatsappNumberRaw).replace(/\D/g, '');
   const encoded = encodeURIComponent(message);
-  return `https://wa.me/${BRAND_INFO.whatsappNumberRaw}?text=${encoded}`;
+  return `https://wa.me/${digits || BRAND_INFO.whatsappNumberRaw}?text=${encoded}`;
 }
 
 export function buildMeasurementSummary(order: OrderFormState): string {

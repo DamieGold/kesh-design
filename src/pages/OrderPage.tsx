@@ -59,6 +59,7 @@ export const OrderPage: React.FC = () => {
     orderReceipts,
     saveOrderReceipt,
     showToast,
+    siteConfig,
   } = useStore();
 
   const [uploadedFiles, setUploadedFiles] = useState<UploadedReference[]>([]);
@@ -307,7 +308,7 @@ export const OrderPage: React.FC = () => {
     e.preventDefault();
     if (!validateOrder()) return;
     const receipt = createReceiptRecord();
-    saveOrderReceipt(receipt);
+    saveOrderReceipt(receipt, orderDraft);
     setActiveReceipt(receipt);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -315,9 +316,9 @@ export const OrderPage: React.FC = () => {
   const handleSendViaWhatsApp = () => {
     if (!validateOrder()) return;
     const receipt = createReceiptRecord();
-    saveOrderReceipt(receipt);
+    saveOrderReceipt(receipt, orderDraft);
     setActiveReceipt(receipt);
-    const url = buildWhatsAppUrl(whatsappPreviewText);
+    const url = buildWhatsAppUrl(whatsappPreviewText, siteConfig.whatsappNumberRaw);
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.target = '_blank';
@@ -459,13 +460,13 @@ export const OrderPage: React.FC = () => {
 
               <div className="pt-4 border-t border-[#111111]/10 flex flex-wrap items-center justify-between gap-4 no-print">
                 <a
-                  href={buildWhatsAppUrl(activeReceipt.whatsappText)}
+                  href={buildWhatsAppUrl(activeReceipt.whatsappText, siteConfig.whatsappNumberRaw)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-6 py-3 bg-[#111111] hover:bg-[#C8A44D] text-white font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors"
                 >
                   <MessageCircle className="w-4 h-4 text-[#C8A44D]" />
-                  <span>Open Order In WhatsApp (+234 805 289 1926)</span>
+                  <span>Open Order In WhatsApp ({siteConfig.whatsappDisplay})</span>
                 </a>
                 <button
                   type="button"
@@ -522,7 +523,7 @@ export const OrderPage: React.FC = () => {
                         View Receipt
                       </button>
                       <a
-                        href={buildWhatsAppUrl(rec.whatsappText)}
+                        href={buildWhatsAppUrl(rec.whatsappText, siteConfig.whatsappNumberRaw)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-button font-semibold uppercase tracking-[0.06em] text-[#C8A44D] hover:text-[#111111]"
@@ -1516,7 +1517,8 @@ export const OrderPage: React.FC = () => {
                 </div>
 
                 <p className="text-[11px] text-[#111111]/60 leading-relaxed text-center">
-                  WhatsApp Atelier Desk: <strong className="tabular-nums">+234 805 289 1926</strong>.
+                  WhatsApp Atelier Desk:{' '}
+                  <strong className="tabular-nums">{siteConfig.whatsappDisplay}</strong>.
                   If you uploaded inspiration photos, attach them in the WhatsApp chat right
                   after sending your summary.
                 </p>

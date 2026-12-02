@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, MessageCircle } from 'lucide-react';
-import { DriveSyncBanner } from '../components/DriveSyncBanner';
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
-import { FABRIC_STORE_ITEMS } from '../data/keshData';
 import type { FabricItem } from '../types';
+import { getPriceDisplay } from '../utils/pricing';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 const FABRIC_FILTERS: ('All' | FabricItem['category'])[] = [
@@ -20,7 +19,7 @@ const FABRIC_FILTERS: ('All' | FabricItem['category'])[] = [
 ];
 
 export const FabricStorePage: React.FC = () => {
-  const { driveAssets, startOrderWithPrefill } = useStore();
+  const { fabrics, siteConfig, driveAssets, startOrderWithPrefill } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<'All' | FabricItem['category']>('All');
 
   const driveFabricPhotos = useMemo(
@@ -29,9 +28,9 @@ export const FabricStorePage: React.FC = () => {
   );
 
   const visibleFabrics = useMemo(() => {
-    if (selectedCategory === 'All') return FABRIC_STORE_ITEMS;
-    return FABRIC_STORE_ITEMS.filter((item) => item.category === selectedCategory);
-  }, [selectedCategory]);
+    if (selectedCategory === 'All') return fabrics;
+    return fabrics.filter((item) => item.category === selectedCategory);
+  }, [fabrics, selectedCategory]);
 
   return (
     <div className="bg-white text-[#111111]">
@@ -40,7 +39,7 @@ export const FabricStorePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
           <div className="max-w-3xl space-y-4">
             <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-              Kesh Design Fabric Store
+              {siteConfig.brandName} Fabric Store
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#111111] leading-tight">
               Premium Fabric Collection
@@ -86,8 +85,11 @@ export const FabricStorePage: React.FC = () => {
                   ? driveMatch.imageUrl
                   : fabric.imageUrl;
 
+              const priceInfo = getPriceDisplay(fabric);
+
               const waHref = buildWhatsAppUrl(
-                `Hello Kesh Design, I would like to inquire about availability and pricing for ${fabric.name} (${fabric.category}) from your Fabric Store.`
+                `Hello ${siteConfig.brandName}, I would like to inquire about availability and pricing for ${fabric.name} (${fabric.category}) from your Fabric Store.`,
+                siteConfig.whatsappNumberRaw
               );
 
               return (
@@ -98,7 +100,7 @@ export const FabricStorePage: React.FC = () => {
                   <div className="relative aspect-square overflow-hidden bg-[#FAF7F2]">
                     <ResilientImage
                       src={imageUrl}
-                      alt={`${fabric.name} — ${fabric.category} fabric at Kesh Design`}
+                      alt={`${fabric.name} — ${fabric.category} fabric at ${siteConfig.brandName}`}
                       eager={index < 3}
                       wrapperClassName="w-full h-full"
                       className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
@@ -132,8 +134,21 @@ export const FabricStorePage: React.FC = () => {
                         <strong className="text-[#111111] font-medium">Ideal For:</strong>{' '}
                         {fabric.idealFor}
                       </p>
-                      <p>{fabric.originNote}</p>
-                      <p className="text-[#9E7E38] font-medium">{fabric.priceGuidance}</p>
+                      {fabric.originNote && <p>{fabric.originNote}</p>}
+                      {priceInfo.hasVisiblePrice ? (
+                        <p className="text-[#111111] font-semibold text-sm tabular-nums">
+                          {priceInfo.label}
+                          {priceInfo.unit ? (
+                            <span className="text-xs font-normal text-[#111111]/60 ml-1">
+                              {priceInfo.unit}
+                            </span>
+                          ) : null}
+                        </p>
+                      ) : (
+                        <p className="text-[#9E7E38] font-medium">
+                          {fabric.priceGuidance || 'Price on Request'}
+                        </p>
+                      )}
                     </div>
 
                     {/* Swatch Preview */}
@@ -162,7 +177,7 @@ export const FabricStorePage: React.FC = () => {
                         className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#111111] hover:bg-[#C8A44D] text-white font-button text-xs font-semibold tracking-[0.06em] uppercase transition-colors whitespace-nowrap"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-[#C8A44D]" />
-                        <span>WhatsApp Inquiry</span>
+                        <span>{priceInfo.hasVisiblePrice ? 'WhatsApp Inquiry' : 'Request Quote'}</span>
                       </a>
                       <button
                         type="button"
@@ -188,8 +203,6 @@ export const FabricStorePage: React.FC = () => {
               );
             })}
           </div>
-
-          <DriveSyncBanner />
         </div>
       </section>
     </div>

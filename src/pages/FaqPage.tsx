@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, MessageCircle, Search } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { FAQ_ITEMS } from '../data/keshData';
 import type { FaqItem } from '../types';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
@@ -14,14 +13,14 @@ const FAQ_CATEGORIES: ('All' | FaqItem['category'])[] = [
 ];
 
 export const FaqPage: React.FC = () => {
-  const { navigate } = useStore();
+  const { navigate, faqs, siteConfig } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<'All' | FaqItem['category']>('All');
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
+  const [openId, setOpenId] = useState<string | null>(faqs[0]?.id ?? null);
 
   const visibleFaqs = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return FAQ_ITEMS.filter((item) => {
+    return faqs.filter((item) => {
       const catOk = selectedCategory === 'All' || item.category === selectedCategory;
       const textOk =
         !q ||
@@ -29,7 +28,7 @@ export const FaqPage: React.FC = () => {
         item.answer.toLowerCase().includes(q);
       return catOk && textOk;
     });
-  }, [selectedCategory, query]);
+  }, [faqs, selectedCategory, query]);
 
   return (
     <div className="bg-white text-[#111111]">
@@ -154,7 +153,8 @@ export const FaqPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <a
                 href={buildWhatsAppUrl(
-                  'Hello Kesh Design, I have a question about placing an order.'
+                  `Hello ${siteConfig.brandName}, I have a question about placing an order.`,
+                  siteConfig.whatsappNumberRaw
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

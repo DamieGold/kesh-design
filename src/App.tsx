@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AboutPage } from './pages/AboutPage';
+import { BackendPage } from './pages/BackendPage';
 import { ContactPage } from './pages/ContactPage';
 import { FabricStorePage } from './pages/FabricStorePage';
 import { FaqPage } from './pages/FaqPage';
@@ -20,7 +22,7 @@ const ToastStack: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="no-print fixed bottom-20 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)]"
+      className="no-print fixed bottom-36 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)]"
     >
       {toasts.map((toast) => (
         <div
@@ -55,6 +57,15 @@ const AppShell: React.FC = () => {
     window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
   }, []);
+
+  if (route === 'backend') {
+    return (
+      <>
+        <BackendPage />
+        <ToastStack />
+      </>
+    );
+  }
 
   const renderPage = () => {
     switch (route) {
@@ -110,8 +121,10 @@ const AppShell: React.FC = () => {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <AppShell />
-    </StoreProvider>
+    <ErrorBoundary>
+      <StoreProvider>
+        <AppShell />
+      </StoreProvider>
+    </ErrorBoundary>
   );
 }

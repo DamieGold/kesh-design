@@ -10,10 +10,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { DriveSyncBanner } from '../components/DriveSyncBanner';
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
 import { GALLERY_CATEGORIES } from '../data/keshData';
+import { resolveMediaUrl } from '../services/mediaUpload';
 import type { GalleryCategory, PortfolioItem, StyleCategoryOption } from '../types';
 
 function mapGalleryCategoryToStyleOption(
@@ -76,6 +76,30 @@ export const GalleryPage: React.FC = () => {
 
   const activeLightboxItem: PortfolioItem | null =
     activeLightboxIndex >= 0 ? filteredItems[activeLightboxIndex] : null;
+  const [resolvedLightboxSrc, setResolvedLightboxSrc] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    const raw = activeLightboxItem?.imageUrl ?? '';
+    if (!raw) {
+      setResolvedLightboxSrc('');
+      return;
+    }
+    if (!raw.startsWith('firestore-media://')) {
+      setResolvedLightboxSrc(raw);
+      return;
+    }
+    resolveMediaUrl(raw)
+      .then((url) => {
+        if (active) setResolvedLightboxSrc(url);
+      })
+      .catch(() => {
+        if (active) setResolvedLightboxSrc('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeLightboxItem?.imageUrl]);
 
   const relatedItems = useMemo(() => {
     if (!activeLightboxItem) return [];
@@ -198,9 +222,6 @@ export const GalleryPage: React.FC = () => {
               </button>
             </div>
           </div>
-
-          {/* Google Drive Brand Library Connection */}
-          <DriveSyncBanner />
         </div>
       </section>
 
@@ -245,7 +266,7 @@ export const GalleryPage: React.FC = () => {
               <p className="text-sm text-[#111111]/70 max-w-md mx-auto">
                 {viewMode === 'saved'
                   ? 'Tap the bookmark icon on any look in our gallery to save styles for your bespoke consultation.'
-                  : 'Switch categories or connect Google Drive to load additional designs from the Kesh Design archive.'}
+                  : 'Switch categories to explore additional bespoke looks from the Kesh Design collection.'}
               </p>
               <button
                 type="button"
@@ -428,7 +449,7 @@ export const GalleryPage: React.FC = () => {
 
               <div className="max-h-[70vh] max-w-full overflow-auto flex items-center justify-center">
                 <img
-                  src={activeLightboxItem.imageUrl}
+                  src={resolvedLightboxSrc || activeLightboxItem.imageUrl}
                   alt={activeLightboxItem.title}
                   referrerPolicy="no-referrer"
                   style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}

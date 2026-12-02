@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import {
+  getCachedMediaUrl,
+  isFirestoreMediaRef,
+  resolveMediaUrl,
+} from '../services/mediaUpload';
 
 interface ResilientImageProps {
   src: string;
@@ -19,11 +24,49 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
   fallbackTitle,
 }) => {
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const [resolvedSrc, setResolvedSrc] = useState<string>(() => {
+    if (!src) return '';
+    if (!isFirestoreMediaRef(src)) return src;
+    return getCachedMediaUrl(src) ?? '';
+  });
   const [hasError, setHasError] = useState(false);
   const [loaded, setLoaded] = useState(eager);
 
   useEffect(() => {
+    let active = true;
     setHasError(false);
+
+    if (!src) {
+      setResolvedSrc('');
+      return;
+    }
+
+    if (!isFirestoreMediaRef(src)) {
+      setResolvedSrc(src);
+      return;
+    }
+
+    const cached = getCachedMediaUrl(src);
+    if (cached) {
+      setResolvedSrc(cached);
+      return;
+    }
+
+    resolveMediaUrl(src).then((url) => {
+      if (!active) return;
+      if (url) {
+        setResolvedSrc(url);
+      } else {
+        setHasError(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [src]);
+
+  useEffect(() => {
     if (eager) {
       setLoaded(true);
       return;
@@ -34,7 +77,7 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
     } else {
       setLoaded(false);
     }
-  }, [src, eager]);
+  }, [resolvedSrc, eager]);
 
   if (hasError || !src) {
     return (
@@ -56,23 +99,25 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
 
   return (
     <div className={`relative overflow-hidden bg-[#FAF7F2] ${wrapperClassName}`}>
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding={eager ? 'sync' : 'async'}
-        referrerPolicy="no-referrer"
-        onLoad={() => setLoaded(true)}
-        onError={() => setHasError(true)}
-        className={`${className} ${
-          eager
-            ? 'opacity-100'
-            : `transition-opacity duration-300 ease-out ${
-                loaded ? 'opacity-100' : 'opacity-0'
-              }`
-        }`}
-      />
+      {resolvedSrc && (
+        <img
+          ref={imgRef}
+          src={resolvedSrc}
+          alt={alt}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding={eager ? 'sync' : 'async'}
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => setHasError(true)}
+          className={`${className} ${
+            eager
+              ? 'opacity-100'
+              : `transition-opacity duration-300 ease-out ${
+                  loaded ? 'opacity-100' : 'opacity-0'
+                }`
+          }`}
+        />
+      )}
     </div>
   );
 };

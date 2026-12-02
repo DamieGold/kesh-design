@@ -2,13 +2,19 @@ import React, { useState } from 'react';
 import { ArrowRight, Check, ChevronDown, MessageCircle } from 'lucide-react';
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
-import { SERVICES_DATA } from '../data/keshData';
+import { getPriceDisplay } from '../utils/pricing';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const ServicesPage: React.FC = () => {
-  const { allPortfolioItems, driveAssets, startOrderWithPrefill, openGalleryCategory } =
-    useStore();
-  const [activeServiceId, setActiveServiceId] = useState<string>(SERVICES_DATA[0].id);
+  const {
+    services,
+    siteConfig,
+    allPortfolioItems,
+    driveAssets,
+    startOrderWithPrefill,
+    openGalleryCategory,
+  } = useStore();
+  const [activeServiceId, setActiveServiceId] = useState<string>(services[0]?.id ?? '');
   const [openFaqKey, setOpenFaqKey] = useState<string | null>(null);
 
   const scrollToService = (id: string) => {
@@ -31,7 +37,7 @@ export const ServicesPage: React.FC = () => {
                 className="block h-[1px] w-10 bg-[#C8A44D] shrink-0 kesh-gold-rule"
               />
               <p className="font-button text-xs font-medium tracking-[0.16em] uppercase text-[#C8A44D]">
-                Kesh Design Atelier Services
+                {siteConfig.brandName} Atelier Services
               </p>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#111111] leading-tight">
@@ -45,7 +51,7 @@ export const ServicesPage: React.FC = () => {
 
           {/* Interactive Service Quick-Jump Bar */}
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            {SERVICES_DATA.map((service) => {
+            {services.map((service) => {
               const isSelected = activeServiceId === service.id;
               return (
                 <button
@@ -68,7 +74,7 @@ export const ServicesPage: React.FC = () => {
 
       {/* Detailed Service Sections */}
       <div>
-        {SERVICES_DATA.map((service, index) => {
+        {services.map((service, index) => {
           const isCream = index % 2 === 1;
           const driveMatch = driveAssets.find((item) =>
             service.galleryCategories.includes(item.category)
@@ -81,6 +87,7 @@ export const ServicesPage: React.FC = () => {
           const relatedGallery = (
             distinctLooks.length >= 3 ? distinctLooks : matchingLooks
           ).slice(0, 3);
+          const priceInfo = getPriceDisplay(service);
 
           return (
             <section
@@ -136,6 +143,19 @@ export const ServicesPage: React.FC = () => {
                         {String(index + 1).padStart(2, '0')}.
                       </span>
                       <span>Typical Turnaround: {service.turnaround}</span>
+                      <span aria-hidden="true" className="text-[#111111]/25">
+                        ·
+                      </span>
+                      <span
+                        className={
+                          priceInfo.hasVisiblePrice
+                            ? 'text-[#111111] font-semibold tabular-nums'
+                            : 'text-[#9E7E38] font-medium'
+                        }
+                      >
+                        {priceInfo.label}
+                        {priceInfo.hasVisiblePrice && priceInfo.unit ? ` ${priceInfo.unit}` : ''}
+                      </span>
                     </div>
 
                     <div className="space-y-2">
@@ -173,14 +193,17 @@ export const ServicesPage: React.FC = () => {
                     <div className="pt-3 flex flex-wrap items-center gap-3.5">
                       <a
                         href={buildWhatsAppUrl(
-                          `Hello Kesh Design, I would like to book your ${service.title} service.`
+                          `Hello ${siteConfig.brandName}, I would like to book your ${service.title} service.`,
+                          siteConfig.whatsappNumberRaw
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#111111] hover:bg-[#C8A44D] text-white font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors whitespace-nowrap"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-[#C8A44D]" />
-                        <span>Inquire On WhatsApp</span>
+                        <span>
+                          {priceInfo.hasVisiblePrice ? 'Inquire On WhatsApp' : 'Request Quote on WhatsApp'}
+                        </span>
                       </a>
 
                       <button
@@ -192,7 +215,7 @@ export const ServicesPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-2 px-6 py-3.5 border border-[#111111]/25 hover:border-[#C8A44D] text-[#111111] hover:text-[#C8A44D] font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <span>Order This Service</span>
+                        <span>{priceInfo.hasVisiblePrice ? 'Order This Service' : 'Request Quote'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>

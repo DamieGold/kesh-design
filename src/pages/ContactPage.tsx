@@ -11,11 +11,11 @@ import {
 import { IbadanStudioMap } from '../components/IbadanStudioMap';
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
-import { BRAND_IMAGES, BRAND_INFO } from '../data/keshData';
+import { BRAND_IMAGES } from '../data/keshData';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const ContactPage: React.FC = () => {
-  const { saveContactSubmission } = useStore();
+  const { saveContactSubmission, siteConfig } = useStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -86,7 +86,7 @@ export const ContactPage: React.FC = () => {
                     Phone Lines
                   </p>
                   <div className="space-y-1 text-base font-medium tabular-nums">
-                    {BRAND_INFO.phones.map((num) => (
+                    {siteConfig.phones.map((num) => (
                       <a
                         key={num}
                         href={`tel:${num}`}
@@ -106,10 +106,10 @@ export const ContactPage: React.FC = () => {
                     Email
                   </p>
                   <a
-                    href={`mailto:${BRAND_INFO.email}`}
+                    href={`mailto:${siteConfig.email}`}
                     className="text-base font-medium hover:text-[#C8A44D] transition-colors"
                   >
-                    {BRAND_INFO.email}
+                    {siteConfig.email}
                   </a>
                 </div>
               </div>
@@ -121,7 +121,7 @@ export const ContactPage: React.FC = () => {
                     Studio Location
                   </p>
                   <p className="text-base font-medium text-[#111111]">
-                    {BRAND_INFO.location}
+                    {siteConfig.location}
                   </p>
                   <p className="text-xs text-[#111111]/65">
                     Private fittings by appointment · Nationwide delivery across Nigeria
@@ -136,7 +136,7 @@ export const ContactPage: React.FC = () => {
                     Business Hours
                   </p>
                   <ul className="space-y-1.5 text-sm tabular-nums">
-                    {BRAND_INFO.hours.map((row) => (
+                    {siteConfig.hours.map((row) => (
                       <li
                         key={row.days}
                         className="flex justify-between gap-4 border-b border-[#111111]/6 pb-1.5 last:border-b-0"
@@ -160,28 +160,29 @@ export const ContactPage: React.FC = () => {
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
                 Send inspiration photos, check live fabric availability, or confirm your
-                fitting slot directly with Kesh Design.
+                fitting slot directly with {siteConfig.brandName}.
               </p>
               <a
                 href={buildWhatsAppUrl(
-                  'Hello Kesh Design, I am reaching out from your Contact page.'
+                  `Hello ${siteConfig.brandName}, I am reaching out from your Contact page.`,
+                  siteConfig.whatsappNumberRaw
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#C8A44D] hover:bg-[#D4AF37] text-[#111111] font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors w-full"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Chat On WhatsApp ({BRAND_INFO.phones[0]})</span>
+                <span>Chat On WhatsApp ({siteConfig.whatsappDisplay || siteConfig.phones[0]})</span>
               </a>
             </div>
 
             {/* Social Links */}
             <div className="pt-2 space-y-3">
               <p className="font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#111111]/55">
-                Follow Kesh Design
+                Follow {siteConfig.brandName}
               </p>
               <div className="flex flex-wrap gap-3">
-                {BRAND_INFO.socials.map((s) => (
+                {siteConfig.socials.map((s) => (
                   <a
                     key={s.name}
                     href={s.url}

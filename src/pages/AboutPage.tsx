@@ -1,13 +1,12 @@
 import React from 'react';
 import { ArrowRight, MessageCircle } from 'lucide-react';
-import { DriveSyncBanner } from '../components/DriveSyncBanner';
 import { ResilientImage } from '../components/ResilientImage';
 import { useStore } from '../context/StoreContext';
-import { BRAND_IMAGES, BRAND_INFO, CORE_VALUES } from '../data/keshData';
+import { CORE_VALUES } from '../data/keshData';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const AboutPage: React.FC = () => {
-  const { navigate, behindTheScenesImages } = useStore();
+  const { navigate, behindTheScenesImages, siteConfig } = useStore();
 
   return (
     <div className="bg-white text-[#111111]">
@@ -36,16 +35,16 @@ export const AboutPage: React.FC = () => {
             <div className="lg:col-span-5 space-y-4">
               <div className="relative aspect-[3/4] border border-[#111111]/10 overflow-hidden bg-[#FAF7F2]">
                 <ResilientImage
-                  src={BRAND_IMAGES.founderPortrait}
-                  alt="Keshinro Funbi Adunni, Founder and Creative Director of Kesh Design, in her Ibadan tailoring atelier"
+                  src={siteConfig.aboutPreviewImageUrl}
+                  alt={`${siteConfig.founderName}, Founder and Creative Director of ${siteConfig.brandName}, in her Ibadan tailoring atelier`}
                   eager
                   wrapperClassName="w-full h-full"
                   className="w-full h-full object-cover object-top"
-                  fallbackTitle={BRAND_INFO.founder}
+                  fallbackTitle={siteConfig.founderName}
                 />
               </div>
               <p className="text-xs text-[#111111]/60 font-button tracking-[0.06em] uppercase">
-                Creative Director · {BRAND_INFO.founder}
+                Creative Director · {siteConfig.founderName}
               </p>
             </div>
 
@@ -55,10 +54,10 @@ export const AboutPage: React.FC = () => {
                   Founder Story
                 </p>
                 <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#111111]">
-                  {BRAND_INFO.founder}
+                  {siteConfig.founderName}
                 </h2>
                 <p className="text-[15px] text-[#111111]/75 leading-[1.8]">
-                  {BRAND_INFO.founder} is the creative force behind Kesh Design. Driven by
+                  {siteConfig.founderName} is the creative force behind {siteConfig.brandName}. Driven by
                   passion, creativity, and excellence, she founded the brand to empower
                   women through beautifully tailored fashion that inspires confidence,
                   elegance, and self-expression.
@@ -206,8 +205,6 @@ export const AboutPage: React.FC = () => {
             ))}
           </div>
 
-          <DriveSyncBanner compact />
-
           <div className="pt-4 flex flex-wrap items-center gap-4">
             <button
               type="button"
@@ -219,7 +216,8 @@ export const AboutPage: React.FC = () => {
             </button>
             <a
               href={buildWhatsAppUrl(
-                'Hello Kesh Design, I would love to schedule a personal fashion consultation.'
+                `Hello ${siteConfig.brandName}, I would love to schedule a personal fashion consultation.`,
+                siteConfig.whatsappNumberRaw
               )}
               target="_blank"
               rel="noopener noreferrer"

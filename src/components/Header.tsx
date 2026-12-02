@@ -23,7 +23,7 @@ const MOBILE_NAV_LINKS: { route: PageRoute; label: string }[] = [
 ];
 
 export const Header: React.FC = () => {
-  const { route, navigate } = useStore();
+  const { route, navigate, navigateTarget, siteConfig } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export const Header: React.FC = () => {
           }}
           className="font-display text-xl md:text-2xl font-semibold tracking-tight text-[#111111] hover:text-[#C8A44D] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A44D] rounded-sm"
         >
-          Kesh Design
+          {siteConfig.brandName}
         </a>
 
         {/* Zone 2: 5 Concise Single-Line Navigation Links */}
@@ -87,10 +87,10 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => handleNavClick('order')}
+            onClick={() => navigateTarget(siteConfig.headerCtaTarget)}
             className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 bg-[#111111] hover:bg-[#C8A44D] text-white font-button text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A44D] focus-visible:ring-offset-2"
           >
-            Order Now
+            {siteConfig.headerCtaLabel}
           </button>
 
           <button

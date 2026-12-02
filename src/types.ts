@@ -6,7 +6,10 @@ export type PageRoute =
   | 'gallery'
   | 'order'
   | 'faqs'
-  | 'contact';
+  | 'contact'
+  | 'backend';
+
+export type PriceDisplayMode = 'fixed' | 'starting-from' | 'quote-only';
 
 export type GalleryCategory =
   | 'All'
@@ -29,11 +32,13 @@ export interface PortfolioItem {
   description: string;
   craftsmanshipNote: string;
   fabricUsed: string;
-  source: 'curated' | 'drive';
+  source: 'curated' | 'drive' | 'cms';
   driveFileId?: string;
   driveWebViewLink?: string;
   isHeroCandidate?: boolean;
   isBehindTheScenes?: boolean;
+  sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface ServiceItem {
@@ -60,6 +65,12 @@ export interface ServiceItem {
   faqs: { question: string; answer: string }[];
   galleryCategories: Exclude<GalleryCategory, 'All'>[];
   orderServiceOption: OrderServiceType;
+  priceAmount?: number;
+  priceMode?: PriceDisplayMode;
+  priceUnit?: string;
+  showPrice?: boolean;
+  sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface FabricItem {
@@ -81,6 +92,12 @@ export interface FabricItem {
   priceGuidance: string;
   imageUrl: string;
   swatches: string[];
+  priceAmount?: number;
+  priceMode?: PriceDisplayMode;
+  priceUnit?: string;
+  showPrice?: boolean;
+  sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface FaqItem {
@@ -88,6 +105,98 @@ export interface FaqItem {
   category: 'Ordering & Timing' | 'Fabrics & Sourcing' | 'Measurements & Fit' | 'Delivery & Nationwide';
   question: string;
   answer: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface BusinessHourRow {
+  days: string;
+  time: string;
+}
+
+export interface SocialLinkItem {
+  name: string;
+  handle: string;
+  url: string;
+}
+
+export interface SiteConfig {
+  heroEyebrow: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroImageUrl: string;
+  heroCaptionTitle: string;
+  heroCaptionSubtitle: string;
+  heroPrimaryCtaLabel: string;
+  heroPrimaryCtaTarget: string;
+  heroSecondaryCtaLabel: string;
+  heroSecondaryCtaTarget: string;
+  heroTertiaryCtaLabel: string;
+  heroTertiaryCtaTarget: string;
+  headerCtaLabel: string;
+  headerCtaTarget: string;
+  aboutPreviewEyebrow: string;
+  aboutPreviewHeading: string;
+  aboutPreviewQuote: string;
+  aboutPreviewBody: string;
+  aboutPreviewCtaLabel: string;
+  aboutPreviewImageUrl: string;
+  finalCtaEyebrow: string;
+  finalCtaHeading: string;
+  finalCtaBody: string;
+  finalPrimaryCtaLabel: string;
+  finalSecondaryCtaLabel: string;
+  brandName: string;
+  brandTagline: string;
+  founderName: string;
+  location: string;
+  email: string;
+  whatsappNumberRaw: string;
+  whatsappDisplay: string;
+  phones: string[];
+  hours: BusinessHourRow[];
+  socials: SocialLinkItem[];
+}
+
+export type OrderStatus = 'new' | 'reviewing' | 'in-progress' | 'ready' | 'completed';
+export type InquiryStatus = 'new' | 'replied' | 'archived';
+
+export interface ClientOrderRecord {
+  id: string;
+  referenceId: string;
+  customerName: string;
+  phoneNumber: string;
+  whatsappNumber: string;
+  email: string;
+  serviceType: string;
+  occasionType: string;
+  eventDate: string;
+  budgetRange: string;
+  preferredDeliveryDate: string;
+  preferredStyleCategory: string;
+  deliveryMethod: 'studio-pickup' | 'home-delivery';
+  deliverySummary: string;
+  fabricSummary: string;
+  measurementSummary: string;
+  styleNotes: string;
+  selectedStylesCount: number;
+  uploadedFilesCount: number;
+  whatsappText: string;
+  status: OrderStatus;
+  adminNotes: string;
+  createdAtLabel: string;
+}
+
+export interface ContactInquiryRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  status: InquiryStatus;
+  adminNotes: string;
+  createdAtLabel: string;
 }
 
 export type OrderServiceType =
