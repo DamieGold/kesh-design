@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. **Default Deny**: Every unmatched path is denied read and write access.
-2. **Verified Owner Gate**: Storefront mutations (`siteConfig`, `services`, `fabrics`, `gallery`, `faqs`, `mediaAssets`) and private client inbox reads/updates (`orders`, `inquiries`) strictly require an authenticated user with `email_verified == true` who matches a bootstrapped owner email (`goldminedigitalnetworks@gmail.com` or `funbikesh@gmail.com`) or exists in `admins/{uid}`.
+2. **Verified Owner Gate**: Storefront mutations (`siteConfig`, `services`, `fabrics`, `gallery`, `faqs`, `mediaAssets`) and private client inbox reads/updates (`orders`, `inquiries`) strictly require an authenticated user with `email_verified == true` who matches a bootstrapped owner email (`goldminedigitalnetworks@gmail.com`, `funbikesh@gmail.com`, or `daredasam@gmail.com`) or exists in `admins/{uid}`.
 3. **PII Isolation**: `orders` and `inquiries` allow public `create` ONLY with initial status `'new'`, empty `adminNotes`, server timestamp validation (`request.time`), and strict schema/length checks. Public `get`, `list`, `update`, and `delete` are forbidden.
 4. **Public Catalog Scoping**: Public `list` queries on `services`, `fabrics`, `gallery`, and `faqs` are explicitly constrained to `resource.data.isActive == true` unless the caller is a verified owner.
 5. **Strict Schema & Volumetric Bounds**: All documents enforce `hasAll` + `hasOnly` key sets, string `.size()` ceilings synchronized with `firebase-blueprint.json`, safe URL validation (blocking `javascript:` and `data:` links on editable CTA targets), and `isValidId()` path hardening.

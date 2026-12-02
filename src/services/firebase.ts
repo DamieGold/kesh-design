@@ -17,6 +17,7 @@ export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
 export const AUTHORIZED_OWNER_EMAILS = [
   'goldminedigitalnetworks@gmail.com',
   'funbikesh@gmail.com',
+  'daredasam@gmail.com',
 ] as const;
 
 export function isAuthorizedOwnerEmail(email?: string | null): boolean {
